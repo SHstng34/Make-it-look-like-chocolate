@@ -27,8 +27,8 @@ canvas#gl:active{cursor:grabbing}
 #dropPane span{max-width:calc(100% - 16px);overflow-wrap:anywhere;text-align:center;background:var(--accent);color:#2a1305;font-weight:700;border-radius:8px;padding:7px 12px}
 .divider{position:absolute;pointer-events:none;background:#8a7468;opacity:.55}
 .divider.v{top:0;bottom:0;width:2px;margin-left:-1px}
-.divider.h{left:0;right:0;height:2px;margin-bottom:-1px}
-.onecolor{display:grid;gap:7px;padding:9px 0;border-block:1px solid var(--line)}
+.divider.h{left:0;right:0;height:2px;margin-top:-1px}
+.onecolor{display:grid;gap:7px;padding-top:9px;border-top:1px solid var(--line)}
 .swatches.two{grid-template-columns:1fr 1fr}
 button:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
@@ -42,8 +42,10 @@ button:disabled{opacity:.45;cursor:default}
 .dim p{margin:5px 0 0;color:var(--dim);font-size:10px}
 .dim.tight{font-size:11px;padding:6px 7px}
 .dim.tight td{padding-left:7px}
-.dim.tight .vs,.dim.tight p{display:none}
-#toast{left:50%;top:68px;width:max-content;transform:translateX(-50%);display:none;max-width:90%;text-align:center;z-index:5}
+.dim .warn{color:#ffc46b;font-size:11px;font-weight:700;max-width:230px}
+.dim.tight .warn{max-width:150px}
+.dim.tight .vs,.dim.tight .units{display:none}
+#toast{pointer-events:none;left:50%;top:68px;width:max-content;transform:translateX(-50%);display:none;max-width:90%;text-align:center;z-index:5}
 #toast.err{border-color:#d4604a;color:#ffd2c8}
 aside{--text:#2a1a12;--dim:#6e5b50;--line:#e3d9d2;color:var(--text);background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 aside{color-scheme:light}
@@ -77,7 +79,8 @@ select{font:inherit;color:var(--text);background:#fff;border:1px solid var(--lin
 .sw.on{border-color:var(--accent);background:#e9a45b22}
 footer{border-top:1px solid var(--line);padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 footer button{padding:9px}
-#cutoutBtn{grid-column:1/-1}
+#cutoutBtn,#dlMenu{grid-column:1/-1}
+#dlMenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 #dropOverlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(40,18,6,.82);border:4px dashed var(--accent);font-size:26px;font-weight:700;pointer-events:none;text-align:center;padding:20px}
 #printArea{display:none}
@@ -89,7 +92,7 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
  #tools button{padding:9px 5px;font-size:11px}
  .dim{font-size:11px;padding:6px 9px}
  .dim td{padding-top:1px;padding-bottom:1px}
- .dim p{display:none}
+ .dim .units{display:none}
  #tools.middle{right:8px}
  #tools.three .word{display:none}
  #toast{top:108px}
@@ -109,10 +112,12 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
     <canvas id="gl"></canvas>
     <div class="divider" id="divider1" hidden></div>
     <div class="divider" id="divider2" hidden></div>
+    <div class="divider" id="divider3" hidden></div>
     <div id="tools" class="middle">
       <button class="primary" id="openBtn">⬆ Upload STL</button>
       <button id="compareBtn" hidden></button>
       <button id="thirdBtn" title="Load a different file into C" hidden></button>
+      <button id="fourthBtn" title="Load a different file into D" hidden></button>
       <button id="swapBtn" title="Switch the positions of A and B" hidden>⇄ Swap</button>
       <button id="closeBtn" title="Remove the last model" hidden>✕ Close B</button>
     </div>
@@ -120,6 +125,7 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
     <div class="chip tag" id="infoA" hidden></div>
     <div class="chip tag" id="infoB" hidden></div>
     <div class="chip tag" id="infoC" hidden></div>
+    <div class="chip tag" id="infoD" hidden></div>
     <button id="infoBtn" aria-expanded="false" aria-controls="dims" hidden>ⓘ Info</button>
     <div id="dims" hidden></div>
     <div class="chip" id="toast" role="status"></div>
@@ -135,6 +141,10 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
     </header>
     <div id="scroll"></div>
     <footer>
+      <div id="dlMenu" role="group" aria-label="What to download" hidden>
+        <button id="dlPlain">Image only</button>
+        <button id="dlInfo" class="primary">With names &amp; sizes</button>
+      </div>
       <button id="frontBtn" title="Turn the chocolate to face you straight on">Face front</button>
       <button id="wireBtn" title="Draw the edges of the STL's triangles on the chocolate" aria-pressed="false">Show triangles</button>
       <button class="primary" id="pngBtn">Download PNG</button>
@@ -184,16 +194,18 @@ const T = (k,label) => ({t:'check',k,label});
 const O = (k,label,opts) => ({t:'select',k,label,opts});
 const SECTIONS = [
  ['Compare',true,[T('splitZoom','Zoom each separately'),
-   {t:'onecolor'}, T('trueSize','True relative size'),
+   T('trueSize','True relative size'),
    {t:'buttons',items:[['Tip B 90°',()=>rotateModel(0,1)],['Turn B 90°',()=>rotateModel(1,1)],['Roll B 90°',()=>rotateModel(2,1)]]},
-   {t:'buttons',id:'turnC',items:[['Tip C 90°',()=>rotateModel(0,2)],['Turn C 90°',()=>rotateModel(1,2)],['Roll C 90°',()=>rotateModel(2,2)]]}]],
+   {t:'buttons',id:'turnC',items:[['Tip C 90°',()=>rotateModel(0,2)],['Turn C 90°',()=>rotateModel(1,2)],['Roll C 90°',()=>rotateModel(2,2)]]},
+   {t:'buttons',id:'turnD',items:[['Tip D 90°',()=>rotateModel(0,3)],['Turn D 90°',()=>rotateModel(1,3)],['Roll D 90°',()=>rotateModel(2,3)]]},
+   {t:'onecolor'}]],
  ['Chocolate',true,[{t:'presets'}, C('color','Color'), R('shade','Shade',-1,1,.02), R('warmth','Warmth / hue',-30,30,1,deg), R('sat','Saturation',0,2,.02), R('gloss','Glossiness',0,1,.01), R('reflect','Reflections',0,2,.02), R('sheen','Edge sheen',0,1,.01), R('depth','Melty glow',0,1,.01)]],
  ['Background',true,[{t:'bgswatches'}, C('bg1','Color'), C('bg2','Gradient edge'), R('vignette','Vignette',0,1,.01), T('transparent','Transparent'), {t:'button',label:'Reset background',fn:()=>resetBackground()}]],
+ ['Lighting',false,[R('lightAz','Light direction',-180,180,1,deg), R('lightEl','Light height',5,85,1,deg), R('key','Main light',0,2,.02), R('fill','Fill light',0,1.5,.02), R('rim','Back light',0,1.5,.02), R('lightTemp','Light warmth',-1,1,.02), R('exposure','Exposure',.4,2,.02), R('shadow','Shadows',0,1,.01), R('shadowSoft','Shadow softness',0,1,.01)]],
  ['Surface',false,[R('soft','Soften edges',0,85,1,deg), R('ripple','Hand-poured',0,1,.01), R('rippleScale','Ripple scale',1,12,.1,num), R('grain','Grain',0,1,.01), R('bloom','Cocoa bloom',0,1,.01)]],
  ['Marble swirl',false,[R('swirl','Amount',0,1,.01), R('swirlScale','Scale',.5,6,.1,num), C('second','Second color')]],
  ['Drizzle',false,[T('drizzle','Add drizzle'), C('drizzleColor','Drizzle color'), R('drizzleCount','Lines',2,18,1,v=>v), R('drizzleWidth','Thickness',.08,.7,.01), R('drizzleAngle','Direction',0,180,1,deg), R('drizzleWave','Waviness',0,1,.01)]],
  ['Toppings & dusting',false,[R('sprinkles','Sprinkles',0,1,.01), O('sprinkleStyle','Sprinkle colors',[['rainbow','Rainbow'],['choc','Chocolate'],['white','White'],['pink','Pinks']]), R('nuts','Chopped nuts',0,1,.01), R('salt','Sea salt',0,1,.01), R('goldflake','Gold flakes',0,1,.01), R('pearls','Sugar pearls',0,1,.01), R('topSize','Topping size',.4,2.2,.05), {t:'button',label:'Reshuffle toppings',fn:()=>{seed++;rebuildToppings()}}, R('dust','Powder dusting',0,1,.01), C('dustColor','Powder color')]],
- ['Lighting',false,[R('lightAz','Light direction',-180,180,1,deg), R('lightEl','Light height',5,85,1,deg), R('key','Main light',0,2,.02), R('fill','Fill light',0,1.5,.02), R('rim','Back light',0,1.5,.02), R('lightTemp','Light warmth',-1,1,.02), R('exposure','Exposure',.4,2,.02), R('shadow','Shadows',0,1,.01), R('shadowSoft','Shadow softness',0,1,.01)]],
  ['View',false,[T('floor','Floor shadow'), R('fov','Lens (field of view)',10,65,1,deg), T('spin','Auto spin'),
    {t:'buttons',items:[['Tip 90°',()=>rotateModel(0)],['Turn 90°',()=>rotateModel(1)],['Roll 90°',()=>rotateModel(2)],['Recenter',()=>{resetView();updateTags();dirty=true}]]}]],
  ['Export options',false,[O('size','Image size',[['view','Screen size'],['2048','2048 px'],['4096','4096 px']]), O('shape','Image shape',[['view','As on screen'],['square','Square']]), O('paper','Print backdrop',[['white','White (saves ink)'],['screen','As on screen']])]]
@@ -205,6 +217,7 @@ function buildUI(){
   for(const [title,open,items] of SECTIONS){
     const d = document.createElement('details'); d.open = open;
     if(title==='Compare'){d.id='compareSection'; d.hidden=!models[1]}
+    else d.id=title.split(' ')[0].toLowerCase()+'Section';
     const s = document.createElement('summary'); s.textContent = title; d.append(s);
     const body = document.createElement('div'); body.className='body'; d.append(body);
     for(const c of items) body.append(makeControl(c));
@@ -269,7 +282,7 @@ function syncOneColor(){
   if(!$('oneColor')) return;
   const count=Math.max(2,loaded().length); // the panel only shows while comparing
   if(colorSlot>=count) colorSlot=count-1;
-  $('colorSlots').classList.toggle('two',count<3);
+  $('colorSlots').classList.toggle('two',count!==3);
   const m=models[colorSlot];
   document.querySelectorAll('.sw[data-slot]').forEach(b=>{
     const other=models[+b.dataset.slot];
@@ -742,11 +755,11 @@ function initGL(){
 }
 
 /* ---------------- mesh ---------------- */
-// models[0] is A; models[1] and models[2] are the comparison models B and C,
+// models[0] is A; the rest are the comparison models B, C and D,
 // always filled in that order. Each one owns its geometry, GPU buffers, shadow
 // maps and toppings. The view is shared; m.zoom is this model's zoom relative to it,
 // set with "Zoom each separately" and kept after that is unticked.
-const LETTERS='ABC', MAX_MODELS=LETTERS.length;
+const LETTERS='ABCD', MAX_MODELS=LETTERS.length;
 const models=Array(MAX_MODELS).fill(null);
 let modelSerial=0; // tells undo steps which model they belong to
 const loaded=()=>models.filter(Boolean);
@@ -1091,29 +1104,42 @@ function drawBackdrop(w,h){
   gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.DEPTH_TEST);
 }
-/* screen areas, in GL coordinates (origin bottom-left): side by side when the
-   picture is wide, stacked from the top (A first) when it is tall. All panes are
-   always the same size. */
+/* Where each model's pane is, as fractions [x, y, width, height] of the picture
+   from its top left. Side by side when the picture is wide, stacked (A first)
+   when it is tall. Four go in a 2×2 grid if that makes them noticeably bigger. */
+function arrange(count,w,h){
+  if(count>3){
+    const inLine=Math.min(Math.max(w,h)/count,Math.min(w,h)), inGrid=Math.min(w,h)/2;
+    if(inGrid>inLine*1.2) return [0,1,2,3].map(i=>[(i%2)/2,(i>>1)/2,.5,.5]);
+  }
+  const wide=w>=h;
+  return Array.from({length:Math.max(1,count)},(_,i)=>wide?[i/count||0,0,1/count||1,1]:[0,i/count||0,1,1/count||1]);
+}
+// the same panes in pixels, in GL coordinates (origin bottom-left). All are the same size.
 function panes(w,h,count){
-  if(count<2) return [[0,0,w,h]];
-  const wide=w>=h, long=wide?w:h, size=Math.max(1,Math.floor(long/count));
-  return Array.from({length:count},(_,i)=>{
-    const at=Math.round(i*(long-size)/(count-1));
-    return wide?[at,0,size,h]:[0,h-size-at,w,size];
+  return arrange(count,w,h).map(([x,y,fw,fh])=>{
+    const pw=Math.max(1,Math.floor(w*fw)), ph=Math.max(1,Math.floor(h*fh));
+    const left=fw<1?Math.round(x/(1-fw)*(w-pw)):0, top=fh<1?Math.round(y/(1-fh)*(h-ph)):0;
+    return [left,h-top-ph,pw,ph];
   });
 }
+// the panes as they are on screen now
+const screenPanes=()=>arrange(loaded().length,canvas.clientWidth,canvas.clientHeight);
 // how big each model is drawn: each fills its pane, or they keep their real ratios
 function sizeScale(M){
   const all=loaded();
   if(all.length<2||!S.trueSize) return 1;
   return M.mesh.radius/Math.max(...all.map(m=>m.mesh.radius));
 }
-function render(target,w,h,transparent,noShadow,list=loaded()){
+function render(target,w,h,transparent,noShadow,list=loaded(),headroom=[]){
   gl.bindFramebuffer(gl.FRAMEBUFFER,target); gl.viewport(0,0,w,h);
   gl.depthMask(true); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(!transparent) drawBackdrop(w,h);
   const areas=panes(w,h,list.length);
-  list.forEach((M,i)=>renderModel(M,target,areas[i],noShadow));
+  list.forEach((M,i)=>{
+    const [x,y,pw,ph]=areas[i];
+    renderModel(M,target,[x,y,pw,Math.max(1,ph-(headroom[i]||0))],noShadow);
+  });
 }
 function renderModel(model,target,[x,y,w,h],noShadow){
   const {mesh,topTex,contact}=model;
@@ -1202,6 +1228,22 @@ $('frontBtn').onclick=faceFront;
 $('wireBtn').onclick=()=>{S.wire=!S.wire; syncUI(); dirty=true};
 
 /* ---------------- export & print ---------------- */
+function snapshotWithInfo(w,h){
+  const areas=arrange(loaded().length,w,h), measure=document.createElement('canvas').getContext('2d');
+  const cards=areas.map(([,,aw,ah],i)=>{
+    const size=Math.max(11,Math.min(aw*w,ah*h)*.02);
+    return {size,card:infoCard(measure,i,size,aw*w*.94)};
+  });
+  // one strip height for all, so the models stay level and to the same scale
+  const strip=Math.ceil(Math.max(...cards.map(c=>c.card.height+c.size*1.2)));
+  const image=snapshot(w,h,S.transparent,false,undefined,areas.map(()=>strip));
+  const ctx=image.getContext('2d');
+  areas.forEach(([x,y,aw],i)=>{
+    const card=infoCard(ctx,i,cards[i].size,aw*w*.94);
+    card.draw(x*w+(aw*w-card.width)/2,y*h+cards[i].size*.8);
+  });
+  return image;
+}
 function exportSize(longEdge){
   let w=canvas.width,h=canvas.height;
   if(S.shape==='square') w=h=Math.min(w,h);
@@ -1210,7 +1252,7 @@ function exportSize(longEdge){
   const k=Math.min(1,max/Math.max(w,h));
   return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];
 }
-function snapshot(w,h,transparent,noShadow,list){
+function snapshot(w,h,transparent,noShadow,list,headroom){
   const samples=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));
   const rbs=[gl.RGBA8,gl.DEPTH_COMPONENT24].map(fmt=>{
     const r=gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER,r);
@@ -1225,7 +1267,7 @@ function snapshot(w,h,transparent,noShadow,list){
   try{
     gl.bindFramebuffer(gl.FRAMEBUFFER,ms);
     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw new Error('Your graphics card cannot render that size. Try a smaller one.');
-    render(ms,w,h,transparent,noShadow,list);
+    render(ms,w,h,transparent,noShadow,list,headroom);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,out);
     gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER,out);
@@ -1249,7 +1291,7 @@ function snapshot(w,h,transparent,noShadow,list){
 
 /* chocolate only: render each whole model, then crop to its outermost pixels.
    When comparing, they are set next to each other at the same pixel scale. */
-function cutoutCanvas(){
+function cutoutCanvas(withInfo){
   const max=Math.min(4096,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
   const target=S.size==='view'?Math.max(canvas.width,canvas.height):+S.size;
   const side=Math.min(max,Math.ceil(target*1.2));
@@ -1269,36 +1311,56 @@ function cutoutCanvas(){
   const gap=parts.length>1?Math.round(side*.05):0;
   const w=parts.reduce((sum,p)=>sum+p.w,gap*(parts.length-1)), h=Math.max(...parts.map(p=>p.h));
   const k=Math.min(1,target/Math.max(w,h));
-  const out=document.createElement('canvas');
-  out.width=Math.max(1,Math.round(w*k)); out.height=Math.max(1,Math.round(h*k));
-  const ctx=out.getContext('2d'); ctx.imageSmoothingQuality='high';
+  const out=document.createElement('canvas'), ctx=out.getContext('2d');
+  const size=Math.max(12,Math.round(target*.014));
+  const cards=withInfo?parts.map((_,i)=>infoCard(ctx,i,size,size*22)):[];
+  // each column is as wide as its model, or its card if that is wider
+  const widths=parts.map((p,i)=>Math.max(p.w*k,cards[i]?cards[i].width:0));
+  const head=withInfo?Math.max(...cards.map(c=>c.height))+size:0;
+  out.width=Math.max(1,Math.round(widths.reduce((a,b)=>a+b,gap*k*(parts.length-1))));
+  out.height=Math.max(1,Math.round(head+h*k));
+  ctx.imageSmoothingQuality='high';
   let left=0;
-  for(const p of parts){
-    ctx.drawImage(p.full,p.x,p.y,p.w,p.h,left*k,(h-p.h)/2*k,p.w*k,p.h*k);
-    left+=p.w+gap;
-  }
+  parts.forEach((p,i)=>{
+    ctx.drawImage(p.full,p.x,p.y,p.w,p.h,left+(widths[i]-p.w*k)/2,head+(h-p.h)/2*k,p.w*k,p.h*k);
+    if(cards[i]) infoCard(ctx,i,size,size*22).draw(left+(widths[i]-cards[i].width)/2,0);
+    left+=widths[i]+gap*k;
+  });
   return out;
 }
-function downloadPNG(cutout){
+function downloadPNG(cutout,withInfo){
   if(!models[0]) return toast('Upload an STL first.',true);
   try{
     let image;
-    if(cutout) image=cutoutCanvas();
-    else{const [w,h]=exportSize(S.size); image=snapshot(w,h,S.transparent)}
+    if(cutout) image=cutoutCanvas(withInfo);
+    else{const [w,h]=exportSize(S.size); image=withInfo?snapshotWithInfo(w,h):snapshot(w,h,S.transparent)}
     const {width:w,height:h}=image;
     image.toBlob(blob=>{
       if(!blob) return toast('Could not create the PNG. Try a smaller size.',true);
       const a=document.createElement('a');
       a.href=URL.createObjectURL(blob);
-      a.download=loaded().map(m=>m.name.replace(/\.stl$/i,'')||'model').join('-vs-')+(cutout?'-chocolate-only.png':'-chocolate.png');
+      a.download=loaded().map(m=>m.name.replace(/\.stl$/i,'')||'model').join('-vs-')+(cutout?'-chocolate-only':'-chocolate')+(withInfo?'-info':'')+'.png';
       document.body.append(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),10000);
       toast(`PNG ready · ${w} × ${h}`);
     },'image/png');
   }catch(e){toast(e.message,true,6000)}
 }
-$('pngBtn').onclick=()=>downloadPNG(false);
-$('cutoutBtn').onclick=()=>downloadPNG(true);
+// either download button first asks what to put in the image
+let dlCutout=false;
+function closeDownloadMenu(){$('dlMenu').hidden=true}
+function askDownload(cutout){
+  if(!models[0]) return toast('Upload an STL first.',true);
+  const again=!$('dlMenu').hidden&&dlCutout===cutout;
+  dlCutout=cutout; $('dlMenu').hidden=again;
+  if(!again) $('dlPlain').focus();
+}
+$('pngBtn').onclick=()=>askDownload(false);
+$('cutoutBtn').onclick=()=>askDownload(true);
+$('dlPlain').onclick=()=>{closeDownloadMenu(); downloadPNG(dlCutout,false)};
+$('dlInfo').onclick=()=>{closeDownloadMenu(); downloadPNG(dlCutout,true)};
+addEventListener('pointerdown',e=>{if(!e.target.closest('footer')) closeDownloadMenu()});
+addEventListener('keydown',e=>{if(e.key==='Escape') closeDownloadMenu()});
 
 function printURL(){
   const [w,h]=exportSize('3000');
@@ -1323,40 +1385,121 @@ addEventListener('beforeprint',()=>{if(!printReady&&models[0]) $('printImg').src
 addEventListener('afterprint',()=>{printReady=false});
 
 /* ---------------- model info ---------------- */
-function showDimensions(){ // refreshed on every load and 90° rotation
-  const list=loaded(), many=list.length>1;
+// the figures for model n: a header row, then width, depth and height
+function infoRows(n){
+  const list=loaded(), size=list[n].mesh.size;
   const fmt=v=>v.toLocaleString(undefined,{maximumFractionDigits:2});
   const signed=v=>(Math.abs(v)<.005?'':v>0?'+':'−')+fmt(Math.abs(v)<.005?0:Math.abs(v));
-  $('dims').replaceChildren(...list.map((m,n)=>{
+  // B, C and D also show how far they are from A
+  const rows=[[list.length>1?LETTERS[n]:'','mm','in',...(n?['mm vs A']:[])]];
+  ['Width','Depth','Height'].forEach((label,i)=>
+    rows.push([label,fmt(size[i]),fmt(size[i]/25.4),...(n?[signed(size[i]-list[0].mesh.size[i])]:[])]));
+  return rows;
+}
+const UNITS_NOTE='mm assumed (STL has no units)';
+// one warning for each other model that model n is over 1.5 times as big as,
+// saying in which of the table's width, depth and height, and by how much
+const BIG_RATIO=1.5, DIM_WORDS=['wide','deep','tall'];
+function sizeWarnings(n){
+  const list=loaded(), mine=list[n].mesh.size;
+  return list.flatMap((other,j)=>{
+    if(j===n) return [];
+    const parts=DIM_WORDS.flatMap((word,i)=>{
+      const theirs=other.mesh.size[i], times=mine[i]/theirs;
+      return theirs>0&&times>BIG_RATIO+1e-6?[`${times.toLocaleString(undefined,{maximumFractionDigits:2})}× as ${word}`]:[];
+    });
+    if(!parts.length) return [];
+    const last=parts.pop(), joined=parts.length?`${parts.join(', ')} and ${last}`:last;
+    return [`⚠ ${joined} as ${LETTERS[j]}`];
+  });
+}
+function showDimensions(){ // refreshed on every load and 90° rotation
+  $('dims').replaceChildren(...loaded().map((m,n)=>{
     const box=document.createElement('div'); box.className='chip dim';
     const table=document.createElement('table');
-    const addRow=cells=>{const row=table.insertRow(); for(const text of cells) row.insertCell().textContent=text; return row};
-    // B and C also show how far they are from A
-    const head=addRow([many?LETTERS[n]:'','mm','in']);
-    if(n) head.insertCell().textContent='mm vs A';
-    ['Width','Depth','Height'].forEach((label,i)=>{
-      const v=m.mesh.size[i], row=addRow([label,fmt(v),fmt(v/25.4)]);
-      if(n) row.insertCell().textContent=signed(v-list[0].mesh.size[i]);
-    });
-    if(n) for(const row of table.rows) row.cells[3].className='vs';
+    for(const cells of infoRows(n)){
+      const row=table.insertRow();
+      cells.forEach((text,i)=>{const cell=row.insertCell(); cell.textContent=text; if(i===3) cell.className='vs'});
+    }
     box.append(table);
-    if(!n){const note=document.createElement('p'); note.textContent='mm assumed (STL has no units)'; box.append(note)}
+    for(const text of sizeWarnings(n)){const w=document.createElement('p'); w.className='warn'; w.textContent=text; box.append(w)}
+    if(!n){const note=document.createElement('p'); note.className='units'; note.textContent=UNITS_NOTE; box.append(note)}
     return box;
   }));
   $('infoBtn').hidden=false;
   placeDimensions();
 }
+// the same figures plus the file name, as a card to draw on a downloaded image
+function infoCard(ctx,n,size,maxWidth){
+  const many=loaded().length>1, rows=infoRows(n); rows[0][0]='';
+  const font=(px,bold)=>{ctx.font=`${bold?'700 ':''}${px}px system-ui,"Segoe UI",sans-serif`};
+  const measure=(text,px,bold)=>{font(px,bold); return ctx.measureText(text).width};
+  const pad=size*.8, gap=size*.9, line=size*1.45;
+  const cols=rows.at(-1).map((_,i)=>Math.max(...rows.map(r=>measure(r[i]||'',size))));
+  const tableW=cols.reduce((a,b)=>a+b,gap*(cols.length-1));
+  const note=n?'':UNITS_NOTE;
+  const wrapW=Math.max(tableW,Math.min(size*17,maxWidth-pad*2));
+  const warnings=sizeWarnings(n).flatMap(text=>{
+    const lines=[''];
+    for(const word of text.split(' ')){
+      const next=lines.at(-1)?`${lines.at(-1)} ${word}`:word;
+      if(lines.at(-1)&&measure(next,size*.9,true)>wrapW) lines.push(word); else lines[lines.length-1]=next;
+    }
+    return lines;
+  });
+  const bodyW=Math.max(tableW,note?measure(note,size*.8):0,...warnings.map(t=>measure(t,size*.9,true)));
+  // too big for its space: shrink the whole card
+  if(bodyW+pad*2>maxWidth&&size>4) return infoCard(ctx,n,size*Math.min(.95,maxWidth/(bodyW+pad*2)),maxWidth);
+  let title=(many?LETTERS[n]+' · ':'')+loaded()[n].name;
+  const room=Math.max(bodyW,maxWidth-pad*2);
+  if(measure(title,size,true)>room){ // shorten a very long file name in the middle
+    let keep=title.length;
+    const cut=()=>title.slice(0,Math.ceil(keep/2))+'…'+title.slice(title.length-Math.floor(keep/2));
+    while(keep>4&&measure(cut(),size,true)>room) keep--;
+    title=cut();
+  }
+  const width=Math.max(bodyW,measure(title,size,true))+pad*2;
+  const height=pad*2+line*(rows.length+1+warnings.length)+(note?line*.9:0);
+  function draw(left,top){
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(left,top,width,height,size*.7);
+    ctx.fillStyle='rgba(23,13,9,.82)'; ctx.fill();
+    ctx.textBaseline='middle';
+    let y=top+pad+line/2;
+    font(size,true); ctx.fillStyle='#f6e9dc'; ctx.textAlign='left'; ctx.fillText(title,left+pad,y);
+    rows.forEach((row,r)=>{
+      y+=line; let x=left+pad;
+      font(size);
+      row.forEach((text,i)=>{
+        ctx.fillStyle=r&&i?'#f6e9dc':'#b79d8a'; ctx.textAlign=i?'right':'left';
+        ctx.fillText(text,i?x+cols[i]:x,y); x+=cols[i]+gap;
+      });
+    });
+    font(size*.9,true); ctx.fillStyle='#ffc46b'; ctx.textAlign='left';
+    for(const text of warnings){y+=line; ctx.fillText(text,left+pad,y)}
+    if(note){font(size*.8); ctx.fillStyle='#b79d8a'; ctx.textAlign='left'; ctx.fillText(note,left+pad,y+line*.95)}
+    ctx.restore();
+  }
+  return {width,height,draw};
+}
 // put each box at the top of its model's pane
 function placeDimensions(){
-  const boxes=[...$('dims').children], count=boxes.length;
-  const wide=canvas.clientWidth>=canvas.clientHeight;
-  boxes.forEach((box,i)=>{
-    box.classList.toggle('tight',wide&&canvas.clientWidth/count<270);
-    // clear of the buttons along the top of the stage
-    const below=Math.ceil($('tools').getBoundingClientRect().bottom-canvas.getBoundingClientRect().top)+8;
-    Object.assign(box.style,wide
-      ?{left:`${(i+.5)*100/count}%`,right:'',top:`${below}px`,transform:'translateX(-50%)'}
-      :{left:'',right:'8px',top:i?`calc(${i*100/count}% + 6px)`:`${below}px`,transform:''});
+  const areas=screenPanes();
+  // clear of the buttons along the top of the stage
+  const below=Math.ceil($('tools').getBoundingClientRect().bottom-canvas.getBoundingClientRect().top)+8;
+  const column=canvas.clientWidth<canvas.clientHeight;
+  [...$('dims').children].forEach((box,i)=>{
+    if(!areas[i]) return;
+    const [x,y,w]=areas[i], beside=column&&w===1; // full-width rows: keep off the model
+    box.classList.toggle('tight',w*canvas.clientWidth<270);
+    const centre=beside?'':'translateX(-50%)';
+    Object.assign(box.style,{
+      left:beside?'':`${(x+w/2)*100}%`, right:beside?'8px':'',
+      top:y?`calc(${y*100}% + 6px)`:`${below}px`, transform:centre,
+      transformOrigin:beside?'top right':'top center'});
+    // on a small screen, shrink a box that is taller than its pane has room for
+    const room=areas[i][3]*canvas.clientHeight-(y?6:below)-2;
+    if(box.offsetHeight>room) box.style.transform=`${centre} scale(${Math.max(.6,room/box.offsetHeight)})`;
   });
 }
 function toggleInfo(open){
@@ -1397,15 +1540,21 @@ function syncModels(){
   $('compareBtn').title=many?'Load a different file into B':'Load a different file in place of this one';
   $('thirdBtn').hidden=count<3;
   $('thirdBtn').innerHTML=replaceLabel('C');
+  $('fourthBtn').hidden=count<4;
+  $('fourthBtn').innerHTML=replaceLabel('D');
   $('addBtn').hidden=!count||count>=MAX_MODELS;
   $('swapBtn').hidden=!many;
   $('swapBtn').textContent=count>2?'⇄ Reorder':'⇄ Swap';
-  $('swapBtn').title=count>2?'Move each model one place along: A to B, B to C, C to A':'Switch the positions of A and B';
+  $('swapBtn').title=count>2?`Move each model one place along; ${LETTERS[count-1]} goes to A`:'Switch the positions of A and B';
   $('closeBtn').hidden=!many;
   $('closeBtn').innerHTML=`✕ <span class="word">Close </span>${LETTERS[Math.max(1,count-1)]}`;
   $('tools').classList.toggle('three',count>2);
   $('compareSection').hidden=!many;
+  // comparing: Background follows Color one only. Otherwise it follows Chocolate.
+  // Lighting comes right after it either way
+  $(many?'compareSection':'chocolateSection').after($('backgroundSection'),$('lightingSection'));
   $('turnC').hidden=count<3;
+  $('turnD').hidden=count<4;
   layoutPanes();
   syncOneColor();
   if(count) showDimensions();
@@ -1428,19 +1577,24 @@ function updateTags(){
 // put each label and the dividing lines where the panes are
 function layoutPanes(){
   placeDimensions();
-  const count=Math.max(1,loaded().length), wide=canvas.clientWidth>=canvas.clientHeight;
+  const areas=screenPanes();
   models.forEach((_,i)=>{
-    const style=$('info'+LETTERS[i]).style;
-    style.left=wide&&i<count?`calc(${i*100/count}% + 10px)`:'';
-    style.bottom=!wide&&i<count?`calc(${(count-1-i)*100/count}% + 10px)`:'';
-    style.maxWidth=wide&&count>1?`calc(${100/count}% - 20px)`:'';
+    const style=$('info'+LETTERS[i]).style, area=areas[i];
+    const [x,y,w,h]=area||[];
+    style.left=area?`calc(${x*100}% + 10px)`:'';
+    style.bottom=area?`calc(${(1-y-h)*100}% + 10px)`:'';
+    style.maxWidth=area?`calc(${w*100}% - 20px)`:'';
   });
-  [1,2].forEach(i=>{
-    const el=$('divider'+i);
-    el.hidden=i>=count;
-    el.className='divider '+(wide?'v':'h');
-    el.style.left=wide?`${i*100/count}%`:'';
-    el.style.top=wide?'':`${i*100/count}%`;
+  // a line wherever a new column or row starts
+  const starts=axis=>[...new Set(areas.map(a=>a[axis]))].filter(v=>v>0);
+  const lines=[...starts(0).map(at=>['v','left',at]),...starts(1).map(at=>['h','top',at])];
+  [1,2,3].forEach(n=>{
+    const el=$('divider'+n), line=lines[n-1];
+    el.hidden=!line;
+    if(!line) return;
+    const [kind,side,at]=line;
+    el.className='divider '+kind; el.style.left=el.style.top='';
+    el.style[side]=`${at*100}%`;
   });
 }
 addEventListener('resize',layoutPanes);
@@ -1471,9 +1625,8 @@ function dropTarget(e){
 function markDropPane(slot,label){
   const mark=$('dropPane'); mark.hidden=slot===null;
   if(slot===null) return;
-  const count=Math.max(1,loaded().length), wide=canvas.clientWidth>=canvas.clientHeight;
-  const at=`${slot*100/count}%`, size=`${100/count}%`;
-  Object.assign(mark.style,wide?{left:at,width:size,top:'0',height:'100%'}:{left:'0',width:'100%',top:at,height:size});
+  const [x,y,w,h]=screenPanes()[slot].map(v=>`${v*100}%`);
+  Object.assign(mark.style,{left:x,top:y,width:w,height:h});
   mark.firstChild.textContent=label||`Swap with ${LETTERS[slot]}`;
 }
 models.forEach((_,from)=>{
@@ -1536,7 +1689,7 @@ async function loadFile(file,slot=0){
     return true;
   }catch(e){toast(e.message||'Could not read that file.',true,6000)}
 }
-/* Several STLs picked or dropped at once fill A, B, C. From an add button they
+/* Several STLs picked or dropped at once fill A, B, C, D. From an add button they
    go into the free places instead, keeping what is already loaded. */
 async function loadFiles(files,slot,fromButton){
   const stl=files.filter(f=>/\.stl$/i.test(f.name));
@@ -1595,6 +1748,7 @@ async function chooseFile(slot){
 $('openBtn').onclick=()=>chooseFile(loaded().length===1?1:0);
 $('compareBtn').onclick=()=>chooseFile(loaded().length===1?0:1);
 $('thirdBtn').onclick=()=>chooseFile(2);
+$('fourthBtn').onclick=()=>chooseFile(3);
 $('addBtn').onclick=()=>chooseFile(loaded().length);
 $('closeBtn').onclick=closeLast;
 $('swapBtn').onclick=swapModels;
@@ -1623,10 +1777,11 @@ function over(e){
   const slot=replaceTarget(e);
   if(slot!==null) markDropPane(slot,`Drop to replace ${models[1]?LETTERS[slot]+' · ':''}${models[slot].name}`);
   else markDropPane(null);
-  overlay.textContent=e.dataTransfer.items.length>1?'Drop to load these into A, B and C in order'
-    :models[2]?'Drop on A, B or C to replace it'
-    :models[1]?'Drop on A or B to replace it, or on the side panel to add C'
-    :'Drop your STL anywhere to dip it in chocolate (drop two or three to compare)';
+  const count=loaded().length;
+  overlay.textContent=e.dataTransfer.items.length>1?`Drop to load these in order (up to ${MAX_MODELS})`
+    :count===MAX_MODELS?'Drop on a model to replace it'
+    :count>1?`Drop on a model to replace it, or on the side panel to add ${LETTERS[count]}`
+    :'Drop your STL anywhere to dip it in chocolate (drop two to four to compare)';
   overlay.style.display=slot===null?'flex':'none';
   // dragover repeats while a file is held; hide shortly after it stops
   clearTimeout(dragTimer); dragTimer=setTimeout(endFileDrag,200);
@@ -1635,13 +1790,14 @@ window.addEventListener('dragenter',over,true);
 window.addEventListener('dragover',over,true);
 // which pane a screen position falls in
 function paneAt(x,y){
-  const b=canvas.getBoundingClientRect(), count=loaded().length;
-  if(count<2) return 0;
-  const along=b.width>=b.height ? (x-b.left)/b.width : (y-b.top)/b.height;
-  return Math.max(0,Math.min(count-1,Math.floor(along*count)));
+  const b=canvas.getBoundingClientRect();
+  const clamp=v=>Math.max(0,Math.min(.9999,v));
+  const fx=clamp((x-b.left)/b.width), fy=clamp((y-b.top)/b.height);
+  const found=screenPanes().findIndex(([px,py,w,h])=>fx>=px-1e-9&&fx<px+w-1e-9&&fy>=py-1e-9&&fy<py+h-1e-9);
+  return Math.max(0,found);
 }
 // while comparing, the pane you drop on gets replaced; anywhere else adds the next
-// model, or replaces C when all three places are taken
+// model, or replaces the last one when every place is taken
 function slotAt(x,y){
   const count=loaded().length;
   if(count<2) return 0;
