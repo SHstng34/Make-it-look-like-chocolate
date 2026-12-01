@@ -20,19 +20,21 @@ canvas#gl:active{cursor:grabbing}
 #tools.middle{top:50%;left:12px;right:12px;transform:translateY(-50%)}
 #tools.middle #openBtn{font-size:18px;padding:16px 30px}
 .tag{bottom:10px;left:10px;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
-#stage.row2 .tag{max-width:calc(50% - 20px)}
-#stage.row2 #infoB{left:calc(50% + 10px)}
-#stage.col2 #infoA{bottom:calc(50% + 10px)}
-#divider{position:absolute;pointer-events:none;background:#8a7468;opacity:.55}
-#stage.row2 #divider{top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
-#stage.col2 #divider{left:0;right:0;top:50%;height:2px;margin-top:-1px}
+.tag.drag{pointer-events:auto;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;color:#fff;padding:9px 13px 9px 9px}
+.tag.drag::before{content:'⠿';margin-right:8px;font-size:16px;line-height:1;color:var(--accent)}
+.tag.dragging{cursor:grabbing;z-index:7;border-color:var(--accent);box-shadow:0 6px 18px #0008}
+#dropPane{position:absolute;pointer-events:none;z-index:8;display:flex;align-items:center;justify-content:center;border:3px dashed var(--accent);background:#e9a45b26}
+#dropPane span{background:var(--accent);color:#2a1305;font-weight:700;border-radius:8px;padding:7px 12px}
+.divider{position:absolute;pointer-events:none;background:#8a7468;opacity:.55}
+.divider.v{top:0;bottom:0;width:2px;margin-left:-1px}
+.divider.h{left:0;right:0;height:2px;margin-bottom:-1px}
 .note{margin:0;color:var(--dim);font-size:12px}
 .onecolor{display:grid;gap:7px;padding:9px 0;border-block:1px solid var(--line)}
 .swatches.two{grid-template-columns:1fr 1fr}
 button:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
 #infoBtn{position:absolute;top:12px;right:12px;padding:11px 14px;background:#fff;color:#2a1a12;border-color:#cfc1b7;box-shadow:0 3px 12px #0003}
-#dims{right:12px;top:64px;z-index:6;padding:12px 15px;max-width:calc(100% - 24px)}
+#dims{right:12px;top:64px;z-index:6;padding:12px 15px;max-width:calc(100% - 24px);overflow-x:auto}
 #dims table{border-collapse:collapse;font-variant-numeric:tabular-nums}
 #dims td{padding:3px 0 3px 16px;text-align:right;white-space:nowrap}
 #dims td:first-child{padding-left:0;text-align:left;color:var(--dim)}
@@ -78,7 +80,11 @@ footer button{padding:9px}
  header{padding:8px 12px} h1{display:none}
  #tools{left:6px;right:90px;gap:4px}
  #tools button{padding:9px 5px;font-size:11px}
+ #dims{font-size:11px;padding:10px}
+ #dims td{padding-left:8px}
+ #dims td:first-child{white-space:normal}
  #tools.middle{right:8px}
+ #tools.three .word{display:none}
  #toast{top:108px}
 }
 @media print{
@@ -94,15 +100,19 @@ footer button{padding:9px}
 <div id="app">
   <main id="stage">
     <canvas id="gl"></canvas>
-    <div id="divider" hidden></div>
+    <div class="divider" id="divider1" hidden></div>
+    <div class="divider" id="divider2" hidden></div>
     <div id="tools" class="middle">
       <button class="primary" id="openBtn">⬆ Upload STL</button>
-      <button id="swapBtn" title="Switch the positions of A and B" hidden>⇄ Swap</button>
       <button id="compareBtn" title="Load a second STL and view both side by side" hidden>⇆ Compare with 2nd STL</button>
-      <button id="closeBtn" title="Stop comparing and keep only model A" hidden>✕ Close B</button>
+      <button id="thirdBtn" title="Load a third STL" hidden>＋ Add 3rd STL</button>
+      <button id="swapBtn" title="Switch the positions of A and B" hidden>⇄ Swap</button>
+      <button id="closeBtn" title="Remove the last model" hidden>✕ Close B</button>
     </div>
+    <div id="dropPane" hidden><span></span></div>
     <div class="chip tag" id="infoA" hidden></div>
     <div class="chip tag" id="infoB" hidden></div>
+    <div class="chip tag" id="infoC" hidden></div>
     <button id="infoBtn" aria-expanded="false" aria-controls="dims" hidden>ⓘ Info</button>
     <div class="chip" id="dims" hidden></div>
     <div class="chip" id="toast" role="status"></div>
@@ -151,7 +161,7 @@ const DEFAULTS = {
   sprinkles:0, nuts:0, salt:0, goldflake:0, pearls:0, topSize:1, sprinkleStyle:'rainbow',
   lightAz:-35, lightEl:48, key:1, fill:.5, rim:.5, lightTemp:.15, exposure:1, shadow:.6, shadowSoft:.5,
   bg1:'#ffffff', bg2:'#ffffff', vignette:0, floor:true, transparent:false,
-  fov:30, spin:false, trueSize:true,
+  fov:30, spin:false, trueSize:true, splitZoom:false,
   size:'2048', shape:'view', paper:'white'
 };
 let S = {...DEFAULTS};
@@ -164,9 +174,13 @@ const C = (k,label) => ({t:'color',k,label});
 const T = (k,label) => ({t:'check',k,label});
 const O = (k,label,opts) => ({t:'select',k,label,opts});
 const SECTIONS = [
- ['Compare',true,[{t:'note',text:'Rotate, zoom or pan either model and both move together. The Chocolate colors and finish apply to both.'}, {t:'onecolor'}, T('trueSize','True relative size'),
-   {t:'note',text:'Exported at different angles? Turn only B to line it up:'},
-   {t:'buttons',items:[['Tip B 90°',()=>rotateModel(0,1)],['Turn B 90°',()=>rotateModel(1,1)],['Roll B 90°',()=>rotateModel(2,1)]]}]],
+ ['Compare',true,[{t:'note',text:'Rotate, zoom or pan any model and they all move together. The Chocolate colors and finish apply to all. To re-arrange, drag a ⠿ bar at the bottom left onto another model.'},
+   T('splitZoom','Zoom each separately'),
+   {t:'note',id:'splitNote',text:'Scroll or pinch over a model to zoom only that one. Rotate and pan still move them all. Untick to keep these zoom levels and zoom them together again. Double-click to reset.'},
+   {t:'onecolor'}, T('trueSize','True relative size'),
+   {t:'note',text:'Exported at different angles? Turn only B or C to line it up with A:'},
+   {t:'buttons',items:[['Tip B 90°',()=>rotateModel(0,1)],['Turn B 90°',()=>rotateModel(1,1)],['Roll B 90°',()=>rotateModel(2,1)]]},
+   {t:'buttons',id:'turnC',items:[['Tip C 90°',()=>rotateModel(0,2)],['Turn C 90°',()=>rotateModel(1,2)],['Roll C 90°',()=>rotateModel(2,2)]]}]],
  ['Chocolate',true,[{t:'presets'}, C('color','Color'), R('shade','Shade',-1,1,.02), R('warmth','Warmth / hue',-30,30,1,deg), R('sat','Saturation',0,2,.02)]],
  ['Background',true,[{t:'bgswatches'}, C('bg1','Color'), C('bg2','Gradient edge'), R('vignette','Vignette',0,1,.01), T('transparent','Transparent'), {t:'button',label:'Reset background',fn:()=>resetBackground()}]],
  ['Finish',true,[R('gloss','Glossiness',0,1,.01), R('reflect','Reflections',0,2,.02), R('sheen','Edge sheen',0,1,.01), R('depth','Melty glow',0,1,.01)]],
@@ -176,7 +190,7 @@ const SECTIONS = [
  ['Toppings & dusting',false,[R('sprinkles','Sprinkles',0,1,.01), O('sprinkleStyle','Sprinkle colors',[['rainbow','Rainbow'],['choc','Chocolate'],['white','White'],['pink','Pinks']]), R('nuts','Chopped nuts',0,1,.01), R('salt','Sea salt',0,1,.01), R('goldflake','Gold flakes',0,1,.01), R('pearls','Sugar pearls',0,1,.01), R('topSize','Topping size',.4,2.2,.05), {t:'button',label:'Reshuffle toppings',fn:()=>{seed++;rebuildToppings()}}, R('dust','Powder dusting',0,1,.01), C('dustColor','Powder color')]],
  ['Lighting',false,[R('lightAz','Light direction',-180,180,1,deg), R('lightEl','Light height',5,85,1,deg), R('key','Main light',0,2,.02), R('fill','Fill light',0,1.5,.02), R('rim','Back light',0,1.5,.02), R('lightTemp','Light warmth',-1,1,.02), R('exposure','Exposure',.4,2,.02), R('shadow','Shadows',0,1,.01), R('shadowSoft','Shadow softness',0,1,.01)]],
  ['View',false,[T('floor','Floor shadow'), R('fov','Lens (field of view)',10,65,1,deg), T('spin','Auto spin'),
-   {t:'buttons',items:[['Tip 90°',()=>rotateModel(0)],['Turn 90°',()=>rotateModel(1)],['Roll 90°',()=>rotateModel(2)],['Recenter',()=>{resetView();dirty=true}]]}]],
+   {t:'buttons',items:[['Tip 90°',()=>rotateModel(0)],['Turn 90°',()=>rotateModel(1)],['Roll 90°',()=>rotateModel(2)],['Recenter',()=>{resetView();updateTags();dirty=true}]]}]],
  ['Export options',false,[O('size','Image size',[['view','Screen size'],['2048','2048 px'],['4096','4096 px']]), O('shape','Image shape',[['view','As on screen'],['square','Square']]), O('paper','Print backdrop',[['white','White (saves ink)'],['screen','As on screen']])]]
 ];
 
@@ -201,7 +215,7 @@ function resetBackground(){
   const {bg1,bg2,vignette,transparent}=DEFAULTS;
   Object.assign(S,{bg1,bg2,vignette,transparent}); syncUI(); dirty=true;
 }
-/* color for just one of the two compared models; null means the shared color */
+/* color for just one of the compared models; null means the shared color */
 let colorSlot=1;
 function setOwnColor(color){
   const m=models[colorSlot]; if(!m) return;
@@ -213,8 +227,9 @@ function clearOwnColors(){
 function makeOneColor(){
   const box=document.createElement('div'); box.className='onecolor';
   const heading=document.createElement('b'); heading.textContent='Color one only';
-  const slots=document.createElement('div'); slots.className='swatches two';
-  ['A','B'].forEach((letter,i)=>{
+  const slots=document.createElement('div'); slots.className='swatches';
+  slots.id='colorSlots';
+  [...LETTERS].forEach((letter,i)=>{
     const b=document.createElement('button'); b.className='sw'; b.dataset.slot=i;
     b.append(document.createElement('i'),letter+' only');
     b.onclick=()=>{colorSlot=i;syncOneColor()};
@@ -240,16 +255,20 @@ function makeOneColor(){
 }
 function syncOneColor(){
   if(!$('oneColor')) return;
+  const count=Math.max(2,loaded().length); // the panel only shows while comparing
+  if(colorSlot>=count) colorSlot=count-1;
+  $('colorSlots').classList.toggle('two',count<3);
   const m=models[colorSlot];
   document.querySelectorAll('.sw[data-slot]').forEach(b=>{
     const other=models[+b.dataset.slot];
+    b.hidden=+b.dataset.slot>=count;
     b.classList.toggle('on',+b.dataset.slot===colorSlot);
     b.setAttribute('aria-pressed',+b.dataset.slot===colorSlot);
     b.firstChild.style.background=(other&&other.color)||S.color;
   });
   document.querySelectorAll('.sw[data-one]').forEach(b=>b.classList.toggle('on',!!m&&m.color===b.dataset.one));
   $('oneColor').value=(m&&m.color)||S.color;
-  $('sharedColorBtn').textContent=`Give ${'AB'[colorSlot]} the shared color`;
+  $('sharedColorBtn').textContent=`Give ${LETTERS[colorSlot]} the shared color`;
   $('sharedColorBtn').disabled=!(m&&m.color);
 }
 function makeControl(c){
@@ -275,10 +294,10 @@ function makeControl(c){
   }
   if(c.t==='onecolor') return makeOneColor();
   if(c.t==='note'){
-    const p=document.createElement('p'); p.className='note'; p.textContent=c.text; return p;
+    const p=document.createElement('p'); p.className='note'; p.textContent=c.text; if(c.id) p.id=c.id; return p;
   }
   if(c.t==='button'||c.t==='buttons'){
-    const g=document.createElement('div'); g.className='row';
+    const g=document.createElement('div'); g.className='row'; if(c.id) g.id=c.id;
     for(const [label,fn] of (c.items||[[c.label,c.fn]])){
       const b=document.createElement('button'); b.textContent=label; b.onclick=fn; g.append(b);
     }
@@ -312,6 +331,7 @@ function syncUI(){
   document.querySelectorAll('.sw[data-preset]').forEach(b=>b.classList.toggle('on',b.dataset.preset===S.preset));
   markBackground();
   syncOneColor();
+  syncSplit();
   $('stage').classList.toggle('checker',S.transparent);
 }
 function markBackground(){
@@ -319,6 +339,7 @@ function markBackground(){
 }
 let normalTimer=0, topTimer=0;
 function changed(k){
+  if(k==='splitZoom'){syncSplit(); updateTags()}
   if(k==='bg1'){S.bg2=S.bg1;inputs.bg2.el.value=S.bg2}
   if(k==='bg1'||k==='bg2'){S.transparent=false;inputs.transparent.el.checked=false}
   if(['bg1','bg2','transparent'].includes(k)) markBackground();
@@ -635,9 +656,12 @@ function initGL(){
 }
 
 /* ---------------- mesh ---------------- */
-// models[0] is A, models[1] is the comparison model B. Each one owns its
-// geometry, GPU buffers, shadow maps and toppings; the view is shared by both.
-const models=[null,null];
+// models[0] is A; models[1] and models[2] are the comparison models B and C,
+// always filled in that order. Each one owns its geometry, GPU buffers, shadow
+// maps and toppings. The view is shared; m.zoom is this model's zoom relative to it,
+// set with "Zoom each separately" and kept after that is unticked.
+const LETTERS='ABC', MAX_MODELS=LETTERS.length;
+const models=Array(MAX_MODELS).fill(null);
 const loaded=()=>models.filter(Boolean);
 const DEFAULT_ORIENT=[1,0,0, 0,0,1, 0,-1,0]; // row-major; STL files are usually Z-up
 
@@ -655,7 +679,7 @@ function createModel(){ // GPU resources for one model
     gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
   }
   gl.bindVertexArray(null);
-  return {raw:null, color:null, orient:DEFAULT_ORIENT, mesh:null, name:'', toppings:[], topTex, topFB, contact, rb, meshVAO, posBuf, nrmBuf};
+  return {raw:null, color:null, zoom:1, orient:DEFAULT_ORIENT, mesh:null, name:'', toppings:[], topTex, topFB, contact, rb, meshVAO, posBuf, nrmBuf};
 }
 function freeToppings(m){
   for(const t of m.toppings){gl.deleteVertexArray(t.vao);t.bufs.forEach(b=>gl.deleteBuffer(b))}
@@ -901,13 +925,16 @@ function mul4(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;
 
 /* ---------------- view ---------------- */
 let view={};
-function resetView(){view={yaw:-.45,pitch:.62,zoom:1,pan:[0,0]}}
+function resetView(){view={yaw:-.45,pitch:.62,zoom:1,pan:[0,0]}; resetOwnZooms()}
+function resetOwnZooms(){loaded().forEach(m=>m.zoom=1)}
+const splitting=()=>S.splitZoom&&loaded().length>1;
+const zoomOf=M=>view.zoom*M.zoom;
 resetView();
 
-function camera(aspect){
+function camera(aspect,zoom){
   const half=S.fov*Math.PI/360;
   const tv=Math.tan(half)/Math.min(aspect,1);
-  const dist=1.08/Math.sin(half)/view.zoom;
+  const dist=1.08/Math.sin(half)/zoom;
   const cp=Math.cos(view.pitch), sp=Math.sin(view.pitch);
   const fwd=[0,-sp,-cp], right=[1,0,0], up=[0,cp,-sp];
   const eye=[view.pan[0]-fwd[0]*dist, view.pan[1]-fwd[1]*dist, -fwd[2]*dist];
@@ -974,13 +1001,17 @@ function drawBackdrop(w,h){
   gl.enable(gl.DEPTH_TEST);
 }
 /* screen areas, in GL coordinates (origin bottom-left): side by side when the
-   picture is wide, A above B when it is tall. Both are always the same size. */
+   picture is wide, stacked from the top (A first) when it is tall. All panes are
+   always the same size. */
 function panes(w,h,count){
   if(count<2) return [[0,0,w,h]];
-  if(w>=h){const pw=Math.max(1,w>>1); return [[0,0,pw,h],[w-pw,0,pw,h]]}
-  const ph=Math.max(1,h>>1); return [[0,h-ph,w,ph],[0,0,w,ph]];
+  const wide=w>=h, long=wide?w:h, size=Math.max(1,Math.floor(long/count));
+  return Array.from({length:count},(_,i)=>{
+    const at=Math.round(i*(long-size)/(count-1));
+    return wide?[at,0,size,h]:[0,h-size-at,w,size];
+  });
 }
-// how big each model is drawn: both fill their pane, or keep their real ratio
+// how big each model is drawn: each fills its pane, or they keep their real ratios
 function sizeScale(M){
   const all=loaded();
   if(all.length<2||!S.trueSize) return 1;
@@ -995,7 +1026,7 @@ function render(target,w,h,transparent,noShadow,list=loaded()){
 }
 function renderModel(model,target,[x,y,w,h],noShadow){
   const {mesh,topTex,contact}=model;
-  const M=modelMat(), L=lightDir(), cam=camera(w/h);
+  const M=modelMat(), L=lightDir(), cam=camera(w/h,zoomOf(model));
   // true size: shrink the smaller model on screen (equivalent to moving the camera away)
   const s=sizeScale(model);
   const vp=mul4(cam.vp,new Float32Array([s,0,0,0, 0,s,0,0, 0,0,s,0, 0,0,0,1])), eye=cam.eye.map(v=>v/s);
@@ -1071,6 +1102,7 @@ function faceFront(){
   const [wide,tall,deep]=mx.map((v,a)=>v-mn[a]);
   const flat=tall<.4*Math.min(wide,deep);
   view={yaw:0,pitch:flat?Math.PI/2:0,zoom:1,pan:[0,0]};
+  resetOwnZooms(); updateTags();
   S.spin=false; inputs.spin.el.checked=false;
   dirty=true;
 }
@@ -1123,15 +1155,16 @@ function snapshot(w,h,transparent,noShadow,list){
 }
 
 /* chocolate only: render each whole model, then crop to its outermost pixels.
-   When comparing, the two are set next to each other at the same pixel scale. */
+   When comparing, they are set next to each other at the same pixel scale. */
 function cutoutCanvas(){
   const max=Math.min(4096,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
   const target=S.size==='view'?Math.max(canvas.width,canvas.height):+S.size;
   const side=Math.min(max,Math.ceil(target*1.2));
   const parts=loaded().map(model=>{
-    const {zoom,pan}=view; view.zoom=1; view.pan=[0,0]; // never cut off a zoomed-in model
+    // never cut off a zoomed-in model
+    const {zoom,pan}=view, own=model.zoom; view.zoom=1; view.pan=[0,0]; model.zoom=1;
     let full;
-    try{full=snapshot(side,side,true,true,[model])}finally{view.zoom=zoom;view.pan=pan}
+    try{full=snapshot(side,side,true,true,[model])}finally{view.zoom=zoom;view.pan=pan;model.zoom=own}
     const d=full.getContext('2d').getImageData(0,0,side,side).data;
     let x0=side,y0=side,x1=-1,y1=-1;
     for(let y=0;y<side;y++)for(let x=0;x<side;x++){
@@ -1141,7 +1174,7 @@ function cutoutCanvas(){
     return {full,x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
   });
   const gap=parts.length>1?Math.round(side*.05):0;
-  const w=parts.reduce((sum,p)=>sum+p.w,gap), h=Math.max(...parts.map(p=>p.h));
+  const w=parts.reduce((sum,p)=>sum+p.w,gap*(parts.length-1)), h=Math.max(...parts.map(p=>p.h));
   const k=Math.min(1,target/Math.max(w,h));
   const out=document.createElement('canvas');
   out.width=Math.max(1,Math.round(w*k)); out.height=Math.max(1,Math.round(h*k));
@@ -1198,18 +1231,18 @@ addEventListener('afterprint',()=>{printReady=false});
 
 /* ---------------- model info ---------------- */
 function showDimensions(){ // refreshed on every load and 90° rotation
-  const panel=$('dims'), table=document.createElement('table'), two=!!models[1];
+  const panel=$('dims'), table=document.createElement('table'), list=loaded();
   const fmt=v=>v.toLocaleString(undefined,{maximumFractionDigits:2});
   const addRow=cells=>{const row=table.insertRow(); for(const text of cells) row.insertCell().textContent=text};
   const labels=['Width (left–right)','Depth (front–back)','Height (up–down)'];
-  if(!two){
+  if(list.length<2){
     labels.forEach((label,i)=>{const v=models[0].mesh.size[i]; addRow([label,fmt(v)+' mm',fmt(v/25.4)+' in'])});
   }else{
-    const [a,b]=models.map(m=>m.mesh.size);
+    const [a,...others]=list.map(m=>m.mesh.size);
     const signed=v=>(Math.abs(v)<.005?'':v>0?'+':'−')+fmt(Math.abs(v)<.005?0:Math.abs(v));
     for(const [unit,k] of [['mm',1],['in',1/25.4]]){
-      addRow([unit==='mm'?'Millimeters':'Inches','A','B','B − A']);
-      labels.forEach((label,i)=>addRow([label,fmt(a[i]*k),fmt(b[i]*k),signed((b[i]-a[i])*k)]));
+      addRow([unit==='mm'?'Millimeters':'Inches',...LETTERS.slice(0,list.length),...others.map((_,j)=>LETTERS[j+1]+' − A')]);
+      labels.forEach((label,i)=>addRow([label,...list.map(m=>fmt(m.mesh.size[i]*k)),...others.map(o=>signed((o[i]-a[i])*k))]));
     }
   }
   const note=document.createElement('p'); note.textContent='STL files store no units; millimeters are assumed.';
@@ -1225,55 +1258,143 @@ addEventListener('keydown',e=>{if(e.key==='Escape') toggleInfo(false)});
 /* ---------------- loading ---------------- */
 function setMesh(slot,soup,name){
   // a newly loaded file starts with the same turns as the model it sits next to
-  const partner=models[1-slot]||(slot===1?models[0]:null);
+  const partner=models.find((m,i)=>m&&i!==slot);
   const next=createModel();
   Object.assign(next,{raw:soup,name,orient:partner?partner.orient:DEFAULT_ORIENT,color:models[slot]?models[slot].color:null});
   try{ processMesh(next); }
   catch(e){ deleteModel(next); throw e; }
   if(models[slot]) deleteModel(models[slot]);
   models[slot]=next;
-  if(!models[1-slot]) resetView(); // while comparing, keep the angle you are looking from
+  if(!partner) resetView(); // while comparing, keep the angle you are looking from
+  else next.zoom=clampZoom(view.zoom)/view.zoom;
   syncModels();
 }
+const replaceLabel=letter=>`⬆ <span class="word">Replace </span>${letter}`;
 // bring buttons, labels and panels in line with which models are loaded
 function syncModels(){
-  const [a,b]=models, two=!!b;
-  ['infoA','infoB'].forEach((id,i)=>{
-    const m=models[i], el=$(id);
-    el.hidden=!m;
-    if(m) el.textContent=`${two?'AB'[i]+' · ':''}${m.name} · ${m.mesh.tris.toLocaleString()} triangles`;
-    el.title=m?m.name:'';
-  });
-  $('tools').classList.toggle('middle',!a);
-  $('openBtn').textContent=two?'⬆ Replace A':'⬆ Upload STL';
-  $('openBtn').classList.toggle('primary',!two);
-  $('compareBtn').hidden=!a;
-  $('compareBtn').textContent=two?'⬆ Replace B':'⇆ Compare with 2nd STL';
-  $('closeBtn').hidden=!two;
-  $('swapBtn').hidden=!two;
-  $('compareSection').hidden=!two;
-  $('divider').hidden=!two;
+  endTagDrag();
+  const count=loaded().length, many=count>1;
+  updateTags();
+  $('tools').classList.toggle('middle',!count);
+  $('openBtn').innerHTML=many?replaceLabel('A'):'⬆ Upload STL';
+  $('openBtn').classList.toggle('primary',!many);
+  $('compareBtn').hidden=!count;
+  $('compareBtn').innerHTML=many?replaceLabel('B'):'⇆ Compare with 2nd STL';
+  $('thirdBtn').hidden=!many;
+  $('thirdBtn').innerHTML=count>2?replaceLabel('C'):'＋ Add 3rd STL';
+  $('swapBtn').hidden=!many;
+  $('swapBtn').textContent=count>2?'⇄ Reorder':'⇄ Swap';
+  $('swapBtn').title=count>2?'Move each model one place along: A to B, B to C, C to A':'Switch the positions of A and B';
+  $('closeBtn').hidden=!many;
+  $('closeBtn').innerHTML=`✕ <span class="word">Close </span>${LETTERS[Math.max(1,count-1)]}`;
+  $('tools').classList.toggle('three',count>2);
+  $('compareSection').hidden=!many;
+  $('turnC').hidden=count<3;
   layoutPanes();
   syncOneColor();
-  if(a) showDimensions();
+  syncSplit();
+  if(count) showDimensions();
   dirty=true;
 }
+function syncSplit(){
+  if($('splitNote')) $('splitNote').hidden=!S.splitZoom;
+}
+// the name label in each pane; shows zoom levels while they are separate or differ
+function updateTags(){
+  const list=loaded(), many=list.length>1;
+  const showZoom=splitting()||list.some(m=>Math.abs(m.zoom-list[0].zoom)>1e-6);
+  models.forEach((m,i)=>{
+    const el=$('info'+LETTERS[i]);
+    el.hidden=!m;
+    el.title=m?(many?`Drag onto another model to swap places · ${m.name}`:m.name):'';
+    el.classList.toggle('drag',many);
+    if(!m) return;
+    const zoom=showZoom?`${zoomOf(m).toFixed(1)}× · `:'';
+    el.textContent=`${many?LETTERS[i]+' · ':''}${zoom}${m.name} · ${m.mesh.tris.toLocaleString()} triangles`;
+  });
+}
+// put each label and the dividing lines where the panes are
 function layoutPanes(){
-  const two=!!models[1], wide=canvas.clientWidth>=canvas.clientHeight;
-  $('stage').classList.toggle('row2',two&&wide);
-  $('stage').classList.toggle('col2',two&&!wide);
+  const count=Math.max(1,loaded().length), wide=canvas.clientWidth>=canvas.clientHeight;
+  models.forEach((_,i)=>{
+    const style=$('info'+LETTERS[i]).style;
+    style.left=wide&&i<count?`calc(${i*100/count}% + 10px)`:'';
+    style.bottom=!wide&&i<count?`calc(${(count-1-i)*100/count}% + 10px)`:'';
+    style.maxWidth=wide&&count>1?`calc(${100/count}% - 20px)`:'';
+  });
+  [1,2].forEach(i=>{
+    const el=$('divider'+i);
+    el.hidden=i>=count;
+    el.className='divider '+(wide?'v':'h');
+    el.style.left=wide?`${i*100/count}%`:'';
+    el.style.top=wide?'':`${i*100/count}%`;
+  });
 }
 addEventListener('resize',layoutPanes);
-// each model keeps its own turns and color when it changes sides
+// each model keeps its own turns, color and zoom when it changes places
 function swapModels(){
-  if(!models[1]) return;
-  models.reverse();
+  const list=loaded();
+  if(list.length<2) return;
+  list.unshift(list.pop());
+  list.forEach((m,i)=>models[i]=m);
   syncModels();
-  toast('Swapped positions.');
+  toast(list.length>2?'Moved each model one place along.':'Swapped positions.');
 }
-function stopComparing(){
-  if(!models[1]) return;
-  deleteModel(models[1]); models[1]=null;
+/* drag bars: drag a model's label onto another pane and the two trade places */
+let tagDrag=null;
+function endTagDrag(){
+  if(!tagDrag) return;
+  const {el}=tagDrag; tagDrag=null;
+  el.classList.remove('dragging'); el.style.transform='';
+  $('dropPane').hidden=true;
+}
+// the other pane under the pointer, or null
+function dropTarget(e){
+  const b=canvas.getBoundingClientRect();
+  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom) return null;
+  const slot=paneAt(e.clientX,e.clientY);
+  return slot===tagDrag.from?null:slot;
+}
+function markDropPane(slot){
+  const mark=$('dropPane'); mark.hidden=slot===null;
+  if(slot===null) return;
+  const count=loaded().length, wide=canvas.clientWidth>=canvas.clientHeight;
+  const at=`${slot*100/count}%`, size=`${100/count}%`;
+  Object.assign(mark.style,wide?{left:at,width:size,top:'0',height:'100%'}:{left:'0',width:'100%',top:at,height:size});
+  mark.firstChild.textContent=`Swap with ${LETTERS[slot]}`;
+}
+models.forEach((_,from)=>{
+  const el=$('info'+LETTERS[from]);
+  el.addEventListener('pointerdown',e=>{
+    if(tagDrag||e.button!==0||loaded().length<2) return;
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    tagDrag={el,from,id:e.pointerId,x:e.clientX,y:e.clientY};
+    el.classList.add('dragging');
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!tagDrag||e.pointerId!==tagDrag.id) return;
+    el.style.transform=`translate(${e.clientX-tagDrag.x}px,${e.clientY-tagDrag.y}px)`;
+    markDropPane(dropTarget(e));
+  });
+  el.addEventListener('pointerup',e=>{
+    if(!tagDrag||e.pointerId!==tagDrag.id) return;
+    const to=dropTarget(e);
+    endTagDrag();
+    if(to===null) return;
+    [models[from],models[to]]=[models[to],models[from]];
+    syncModels();
+    toast(`Swapped ${LETTERS[from]} and ${LETTERS[to]}.`);
+  });
+  el.addEventListener('pointercancel',endTagDrag);
+  el.addEventListener('lostpointercapture',endTagDrag);
+});
+addEventListener('keydown',e=>{if(e.key==='Escape') endTagDrag()});
+function closeLast(){
+  const count=loaded().length;
+  if(count<2) return;
+  // going back to one model: keep it looking as it did
+  if(count===2){view.zoom=zoomOf(models[0]); models[0].zoom=1}
+  deleteModel(models[count-1]); models[count-1]=null;
   syncModels();
 }
 // axis turns every loaded model together; pass a slot to turn just that one
@@ -1289,22 +1410,28 @@ function rotateModel(axis,slot){
 async function loadFile(file,slot=0){
   if(!file) return;
   if(!/\.stl$/i.test(file.name)) return toast(`“${file.name}” isn't an .stl file.`,true);
-  if(slot===1&&!models[0]) slot=0;
+  slot=Math.min(slot,loaded().length); // never leave a gap
   toast('Melting chocolate…',false,0);
   try{
     const buf=await file.arrayBuffer();
     await new Promise(r=>setTimeout(r,30));
     setMesh(slot,parseSTL(buf),file.name);
-    toast(models[1]?'Comparing! Move either one and both follow.':'Dipped! Lying on its side? Use “Tip 90°” under View.');
+    toast(models[1]?'Comparing! Move any one and they all follow.':'Dipped! Lying on its side? Use “Tip 90°” under View.');
+    if(splitting()) toast('Loaded. Scroll or pinch over a model to zoom it.');
     return true;
   }catch(e){toast(e.message||'Could not read that file.',true,6000)}
 }
-// two STLs picked or dropped at once become A and B
-async function loadFiles(files,slot){
+/* Several STLs picked or dropped at once fill A, B, C. From an add button they
+   go into the free places instead, keeping what is already loaded. */
+async function loadFiles(files,slot,fromButton){
   const stl=files.filter(f=>/\.stl$/i.test(f.name));
-  if(stl.length>1){
-    if(await loadFile(stl[0],0)) await loadFile(stl[1],1);
-  }else await loadFile(stl[0]||files[0],slot);
+  if(stl.length<2) return loadFile(stl[0]||files[0],slot);
+  const used=loaded().length;
+  let next=fromButton&&used&&slot>=used?used:0;
+  const batch=stl.slice(0,MAX_MODELS-next), left=stl.length-batch.length;
+  let failed=false;
+  for(const f of batch) if(await loadFile(f,next)) next++; else failed=true;
+  if(left&&!failed) toast(`Only ${MAX_MODELS} models fit, so ${left} file${left>1?'s were':' was'} left out.`,false,6000);
 }
 
 /* Upload picker. A web page can't name a folder path, but Chrome and Edge can
@@ -1346,15 +1473,16 @@ async function chooseFile(slot){
   }
   lastPicked=handles[0];
   pickerStore('readwrite',st=>st.put(handles[0],'last')).catch(()=>{});
-  try{await loadFiles(await Promise.all(handles.map(h=>h.getFile())),slot)}
+  try{await loadFiles(await Promise.all(handles.map(h=>h.getFile())),slot,slot>0)}
   catch(e){toast('Could not read that file.',true,6000)}
 }
 $('openBtn').onclick=()=>chooseFile(0);
 $('compareBtn').onclick=()=>chooseFile(1);
-$('closeBtn').onclick=stopComparing;
+$('thirdBtn').onclick=()=>chooseFile(2);
+$('closeBtn').onclick=closeLast;
 $('swapBtn').onclick=swapModels;
-$('file').onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length) loadFiles(files,pickSlot)};
-$('resetBtn').onclick=()=>{S={...DEFAULTS};seed=1;resetView();clearOwnColors();syncUI();loaded().forEach(uploadNormals);rebuildToppings()};
+$('file').onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length) loadFiles(files,pickSlot,pickSlot>0)};
+$('resetBtn').onclick=()=>{S={...DEFAULTS};seed=1;resetView();clearOwnColors();syncUI();updateTags();loaded().forEach(uploadNormals);rebuildToppings()};
 
 // the whole window is the drop target: header, sliders, footer, everything
 const overlay=$('dropOverlay');
@@ -1364,19 +1492,30 @@ function over(e){
   if(!hasFiles(e)) return;
   e.preventDefault(); e.stopPropagation();
   e.dataTransfer.dropEffect='copy';
-  overlay.textContent=models[1]?'Drop on A or B to replace it':'Drop your STL anywhere to dip it in chocolate (drop two to compare)';
+  overlay.textContent=models[2]?'Drop on A, B or C to replace it'
+    :models[1]?'Drop on A or B to replace it, or on the side panel to add C'
+    :'Drop your STL anywhere to dip it in chocolate (drop two or three to compare)';
   overlay.style.display='flex';
   // dragover repeats while a file is held; hide shortly after it stops
   clearTimeout(dragTimer); dragTimer=setTimeout(()=>overlay.style.display='none',200);
 }
 window.addEventListener('dragenter',over,true);
 window.addEventListener('dragover',over,true);
-// while comparing, the side you drop on gets replaced (anywhere else: B)
+// which pane a screen position falls in
+function paneAt(x,y){
+  const b=canvas.getBoundingClientRect(), count=loaded().length;
+  if(count<2) return 0;
+  const along=b.width>=b.height ? (x-b.left)/b.width : (y-b.top)/b.height;
+  return Math.max(0,Math.min(count-1,Math.floor(along*count)));
+}
+// while comparing, the pane you drop on gets replaced; anywhere else adds the next
+// model, or replaces C when all three places are taken
 function slotAt(x,y){
-  if(!models[1]) return 0;
+  const count=loaded().length;
+  if(count<2) return 0;
   const b=canvas.getBoundingClientRect();
-  if(x<b.left||x>b.right||y<b.top||y>b.bottom) return 1;
-  return (b.width>=b.height ? x<b.left+b.width/2 : y<b.top+b.height/2) ? 0 : 1;
+  if(x<b.left||x>b.right||y<b.top||y>b.bottom) return Math.min(count,MAX_MODELS-1);
+  return paneAt(x,y);
 }
 window.addEventListener('drop',e=>{
   if(!hasFiles(e)) return;
@@ -1387,7 +1526,15 @@ window.addEventListener('drop',e=>{
 
 /* ---------------- orbit controls ---------------- */
 const pointers=new Map();
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button===2||e.button===1})});
+let pinchPane=0;
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,slot:paneAt(e.clientX,e.clientY),pan:e.shiftKey||e.button===2||e.button===1});
+  if(pointers.size===2){ // a pinch zooms the pane between the two fingers
+    const [a,b]=[...pointers.values()];
+    pinchPane=paneAt((a.x+b.x)/2,(a.y+b.y)/2);
+  }
+});
 const drop=e=>pointers.delete(e.pointerId);
 canvas.addEventListener('pointerup',drop); canvas.addEventListener('pointercancel',drop);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1397,18 +1544,30 @@ canvas.addEventListener('pointermove',e=>{
   if(pointers.size===2){
     const [a,b]=[...pointers.values()], other=a===p?b:a;
     const before=Math.hypot(p.x-other.x,p.y-other.y), after=Math.hypot(e.clientX-other.x,e.clientY-other.y);
-    if(before>0) zoomBy(after/before);
+    if(before>0) zoomBy(after/before,pinchPane);
   }else if(p.pan){
     const [,,pw,ph]=panes(canvas.clientWidth,canvas.clientHeight,loaded().length)[0];
-    const k=2.2/view.zoom/Math.min(pw,ph); view.pan[0]-=dx*k; view.pan[1]+=dy*k;
+    const k=2.2/zoomOf(models[p.slot]||models[0]||{zoom:1})/Math.min(pw,ph); view.pan[0]-=dx*k; view.pan[1]+=dy*k;
   }else{
     view.yaw+=dx*.008; view.pitch=Math.max(-.15,Math.min(1.54,view.pitch+dy*.008));
   }
   p.x=e.clientX; p.y=e.clientY; dirty=true;
 });
-function zoomBy(k){view.zoom=Math.max(.3,Math.min(8,view.zoom*k));dirty=true}
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*(e.deltaMode?.04:.0012)))},{passive:false});
-canvas.addEventListener('dblclick',()=>{resetView();dirty=true});
+const clampZoom=z=>Math.max(.3,Math.min(8,z));
+function zoomBy(k,slot){
+  const own=splitting()&&models[slot];
+  if(own) own.zoom=clampZoom(zoomOf(own)*k)/view.zoom;
+  else{ // all together: stop at the limits without changing how they compare
+    const all=loaded().map(zoomOf);
+    if(!all.length) all.push(view.zoom);
+    view.zoom*=k>1?Math.min(k,Math.max(1,8/Math.max(...all))):Math.max(k,Math.min(1,.3/Math.min(...all)));
+  }
+  updateTags();
+  dirty=true;
+}
+const onWheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*(e.deltaMode?.04:.0012)),paneAt(e.clientX,e.clientY))};
+[canvas,...[...LETTERS].map(l=>$('info'+l))].forEach(el=>el.addEventListener('wheel',onWheel,{passive:false}));
+canvas.addEventListener('dblclick',()=>{resetView();updateTags();dirty=true});
 
 /* ---------------- start ---------------- */
 buildUI();
