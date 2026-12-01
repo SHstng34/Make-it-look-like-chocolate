@@ -24,21 +24,25 @@ canvas#gl:active{cursor:grabbing}
 .tag.drag::before{content:'⠿';margin-right:8px;font-size:16px;line-height:1;color:var(--accent)}
 .tag.dragging{cursor:grabbing;z-index:7;border-color:var(--accent);box-shadow:0 6px 18px #0008}
 #dropPane{position:absolute;pointer-events:none;z-index:8;display:flex;align-items:center;justify-content:center;border:3px dashed var(--accent);background:#e9a45b26}
-#dropPane span{background:var(--accent);color:#2a1305;font-weight:700;border-radius:8px;padding:7px 12px}
+#dropPane span{max-width:calc(100% - 16px);overflow-wrap:anywhere;text-align:center;background:var(--accent);color:#2a1305;font-weight:700;border-radius:8px;padding:7px 12px}
 .divider{position:absolute;pointer-events:none;background:#8a7468;opacity:.55}
 .divider.v{top:0;bottom:0;width:2px;margin-left:-1px}
 .divider.h{left:0;right:0;height:2px;margin-bottom:-1px}
-.note{margin:0;color:var(--dim);font-size:12px}
 .onecolor{display:grid;gap:7px;padding:9px 0;border-block:1px solid var(--line)}
 .swatches.two{grid-template-columns:1fr 1fr}
 button:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
 #infoBtn{position:absolute;top:12px;right:12px;padding:11px 14px;background:#fff;color:#2a1a12;border-color:#cfc1b7;box-shadow:0 3px 12px #0003}
-#dims{right:12px;top:64px;z-index:6;padding:12px 15px;max-width:calc(100% - 24px);overflow-x:auto}
-#dims table{border-collapse:collapse;font-variant-numeric:tabular-nums}
-#dims td{padding:3px 0 3px 16px;text-align:right;white-space:nowrap}
-#dims td:first-child{padding-left:0;text-align:left;color:var(--dim)}
-#dims p{margin:8px 0 0;color:var(--dim);font-size:11px}
+#dims{position:absolute;inset:0;z-index:6;pointer-events:none}
+.dim{padding:8px 11px;width:max-content;font-size:12px}
+.dim table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.dim td{padding:2px 0 2px 12px;text-align:right;white-space:nowrap}
+.dim td:first-child{padding-left:0;text-align:left;color:var(--dim)}
+.dim tr:first-child td{color:var(--dim)}
+.dim p{margin:5px 0 0;color:var(--dim);font-size:10px}
+.dim.tight{font-size:11px;padding:6px 7px}
+.dim.tight td{padding-left:7px}
+.dim.tight .vs,.dim.tight p{display:none}
 #toast{left:50%;top:68px;width:max-content;transform:translateX(-50%);display:none;max-width:90%;text-align:center;z-index:5}
 #toast.err{border-color:#d4604a;color:#ffd2c8}
 aside{--text:#2a1a12;--dim:#6e5b50;--line:#e3d9d2;color:var(--text);background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -48,6 +52,8 @@ aside button:not(.primary):hover{border-color:var(--accent)}
 aside .sw.on{background:#fdf0e1;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 header{padding:14px 16px 12px;border-bottom:1px solid var(--line)}
 h1{margin:0 0 10px;font-size:20px;letter-spacing:.2px}
+#addBtn{margin-left:auto;background:#000;border-color:#000;color:#fff}
+#addBtn:hover{border-color:var(--accent)}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 button{font:inherit;color:var(--text);background:#33201633;border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
 button:hover{border-color:var(--accent)}
@@ -71,7 +77,8 @@ select{font:inherit;color:var(--text);background:#fff;border:1px solid var(--lin
 .sw.on{border-color:var(--accent);background:#e9a45b22}
 footer{border-top:1px solid var(--line);padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 footer button{padding:9px}
-#frontBtn,#cutoutBtn{grid-column:1/-1}
+#cutoutBtn{grid-column:1/-1}
+aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 #dropOverlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(40,18,6,.82);border:4px dashed var(--accent);font-size:26px;font-weight:700;pointer-events:none;text-align:center;padding:20px}
 #printArea{display:none}
 @media (max-width:760px){
@@ -80,9 +87,9 @@ footer button{padding:9px}
  header{padding:8px 12px} h1{display:none}
  #tools{left:6px;right:90px;gap:4px}
  #tools button{padding:9px 5px;font-size:11px}
- #dims{font-size:11px;padding:10px}
- #dims td{padding-left:8px}
- #dims td:first-child{white-space:normal}
+ .dim{font-size:11px;padding:6px 9px}
+ .dim td{padding-top:1px;padding-bottom:1px}
+ .dim p{display:none}
  #tools.middle{right:8px}
  #tools.three .word{display:none}
  #toast{top:108px}
@@ -104,8 +111,8 @@ footer button{padding:9px}
     <div class="divider" id="divider2" hidden></div>
     <div id="tools" class="middle">
       <button class="primary" id="openBtn">⬆ Upload STL</button>
-      <button id="compareBtn" title="Load a second STL and view both side by side" hidden>⇆ Compare with 2nd STL</button>
-      <button id="thirdBtn" title="Load a third STL" hidden>＋ Add 3rd STL</button>
+      <button id="compareBtn" hidden></button>
+      <button id="thirdBtn" title="Load a different file into C" hidden></button>
       <button id="swapBtn" title="Switch the positions of A and B" hidden>⇄ Swap</button>
       <button id="closeBtn" title="Remove the last model" hidden>✕ Close B</button>
     </div>
@@ -114,7 +121,7 @@ footer button{padding:9px}
     <div class="chip tag" id="infoB" hidden></div>
     <div class="chip tag" id="infoC" hidden></div>
     <button id="infoBtn" aria-expanded="false" aria-controls="dims" hidden>ⓘ Info</button>
-    <div class="chip" id="dims" hidden></div>
+    <div id="dims" hidden></div>
     <div class="chip" id="toast" role="status"></div>
   </main>
   <aside>
@@ -122,12 +129,14 @@ footer button{padding:9px}
       <h1>🍫 Chocolatizer</h1>
       <div class="row">
         <button id="resetBtn">Reset all</button>
+        <button id="addBtn" title="Load another STL and view them side by side" hidden>＋ Add another STL</button>
       </div>
       <input type="file" id="file" accept=".stl" multiple hidden>
     </header>
     <div id="scroll"></div>
     <footer>
       <button id="frontBtn" title="Turn the chocolate to face you straight on">Face front</button>
+      <button id="wireBtn" title="Draw the edges of the STL's triangles on the chocolate" aria-pressed="false">Show triangles</button>
       <button class="primary" id="pngBtn">Download PNG</button>
       <button id="printBtn">Print</button>
       <button id="cutoutBtn" title="Transparent PNG with no background or floor shadow">Download chocolate only (no background)</button>
@@ -161,7 +170,7 @@ const DEFAULTS = {
   sprinkles:0, nuts:0, salt:0, goldflake:0, pearls:0, topSize:1, sprinkleStyle:'rainbow',
   lightAz:-35, lightEl:48, key:1, fill:.5, rim:.5, lightTemp:.15, exposure:1, shadow:.6, shadowSoft:.5,
   bg1:'#ffffff', bg2:'#ffffff', vignette:0, floor:true, transparent:false,
-  fov:30, spin:false, trueSize:true, splitZoom:false,
+  fov:30, spin:false, trueSize:true, splitZoom:false, wire:false,
   size:'2048', shape:'view', paper:'white'
 };
 let S = {...DEFAULTS};
@@ -174,16 +183,12 @@ const C = (k,label) => ({t:'color',k,label});
 const T = (k,label) => ({t:'check',k,label});
 const O = (k,label,opts) => ({t:'select',k,label,opts});
 const SECTIONS = [
- ['Compare',true,[{t:'note',text:'Rotate, zoom or pan any model and they all move together. The Chocolate colors and finish apply to all. To re-arrange, drag a ⠿ bar at the bottom left onto another model.'},
-   T('splitZoom','Zoom each separately'),
-   {t:'note',id:'splitNote',text:'Scroll or pinch over a model to zoom only that one. Rotate and pan still move them all. Untick to keep these zoom levels and zoom them together again. Double-click to reset.'},
+ ['Compare',true,[T('splitZoom','Zoom each separately'),
    {t:'onecolor'}, T('trueSize','True relative size'),
-   {t:'note',text:'Exported at different angles? Turn only B or C to line it up with A:'},
    {t:'buttons',items:[['Tip B 90°',()=>rotateModel(0,1)],['Turn B 90°',()=>rotateModel(1,1)],['Roll B 90°',()=>rotateModel(2,1)]]},
    {t:'buttons',id:'turnC',items:[['Tip C 90°',()=>rotateModel(0,2)],['Turn C 90°',()=>rotateModel(1,2)],['Roll C 90°',()=>rotateModel(2,2)]]}]],
- ['Chocolate',true,[{t:'presets'}, C('color','Color'), R('shade','Shade',-1,1,.02), R('warmth','Warmth / hue',-30,30,1,deg), R('sat','Saturation',0,2,.02)]],
+ ['Chocolate',true,[{t:'presets'}, C('color','Color'), R('shade','Shade',-1,1,.02), R('warmth','Warmth / hue',-30,30,1,deg), R('sat','Saturation',0,2,.02), R('gloss','Glossiness',0,1,.01), R('reflect','Reflections',0,2,.02), R('sheen','Edge sheen',0,1,.01), R('depth','Melty glow',0,1,.01)]],
  ['Background',true,[{t:'bgswatches'}, C('bg1','Color'), C('bg2','Gradient edge'), R('vignette','Vignette',0,1,.01), T('transparent','Transparent'), {t:'button',label:'Reset background',fn:()=>resetBackground()}]],
- ['Finish',true,[R('gloss','Glossiness',0,1,.01), R('reflect','Reflections',0,2,.02), R('sheen','Edge sheen',0,1,.01), R('depth','Melty glow',0,1,.01)]],
  ['Surface',false,[R('soft','Soften edges',0,85,1,deg), R('ripple','Hand-poured',0,1,.01), R('rippleScale','Ripple scale',1,12,.1,num), R('grain','Grain',0,1,.01), R('bloom','Cocoa bloom',0,1,.01)]],
  ['Marble swirl',false,[R('swirl','Amount',0,1,.01), R('swirlScale','Scale',.5,6,.1,num), C('second','Second color')]],
  ['Drizzle',false,[T('drizzle','Add drizzle'), C('drizzleColor','Drizzle color'), R('drizzleCount','Lines',2,18,1,v=>v), R('drizzleWidth','Thickness',.08,.7,.01), R('drizzleAngle','Direction',0,180,1,deg), R('drizzleWave','Waviness',0,1,.01)]],
@@ -217,6 +222,13 @@ function resetBackground(){
 }
 /* color for just one of the compared models; null means the shared color */
 let colorSlot=1;
+// clicking or tapping a model picks it here
+function pickColorSlot(slot){
+  if(loaded().length<2||!models[slot]) return;
+  colorSlot=slot; syncOneColor();
+}
+// a press that barely moves is a click or tap, not a rotate, pan or drag
+const movedFar=(e,from)=>Math.hypot(e.clientX-from.x,e.clientY-from.y)>6;
 function setOwnColor(color){
   const m=models[colorSlot]; if(!m) return;
   m.color=color; syncOneColor(); dirty=true;
@@ -293,9 +305,6 @@ function makeControl(c){
     return g;
   }
   if(c.t==='onecolor') return makeOneColor();
-  if(c.t==='note'){
-    const p=document.createElement('p'); p.className='note'; p.textContent=c.text; if(c.id) p.id=c.id; return p;
-  }
   if(c.t==='button'||c.t==='buttons'){
     const g=document.createElement('div'); g.className='row'; if(c.id) g.id=c.id;
     for(const [label,fn] of (c.items||[[c.label,c.fn]])){
@@ -331,25 +340,93 @@ function syncUI(){
   document.querySelectorAll('.sw[data-preset]').forEach(b=>b.classList.toggle('on',b.dataset.preset===S.preset));
   markBackground();
   syncOneColor();
-  syncSplit();
   $('stage').classList.toggle('checker',S.transparent);
+  $('wireBtn').setAttribute('aria-pressed',S.wire);
+  $('wireBtn').textContent=S.wire?'Hide triangles':'Show triangles';
 }
 function markBackground(){
   document.querySelectorAll('.sw[data-bg]').forEach(b=>b.classList.toggle('on',!S.transparent&&b.dataset.bg===S.bg1&&S.bg1===S.bg2));
 }
 let normalTimer=0, topTimer=0;
+const TOPPING_KEYS=['sprinkles','nuts','salt','goldflake','pearls','topSize','sprinkleStyle'];
 function changed(k){
-  if(k==='splitZoom'){syncSplit(); updateTags()}
+  if(k==='splitZoom') updateTags();
   if(k==='bg1'){S.bg2=S.bg1;inputs.bg2.el.value=S.bg2}
   if(k==='bg1'||k==='bg2'){S.transparent=false;inputs.transparent.el.checked=false}
   if(['bg1','bg2','transparent'].includes(k)) markBackground();
   if(k==='soft'){clearTimeout(normalTimer);normalTimer=setTimeout(()=>{loaded().forEach(uploadNormals);dirty=true},60)}
-  if(['sprinkles','nuts','salt','goldflake','pearls','topSize','sprinkleStyle'].includes(k)){clearTimeout(topTimer);topTimer=setTimeout(rebuildToppings,30)}
+  if(TOPPING_KEYS.includes(k)){clearTimeout(topTimer);topTimer=setTimeout(rebuildToppings,30)}
   if(k==='color'){clearOwnColors();S.preset='';document.querySelectorAll('.sw[data-preset]').forEach(b=>b.classList.remove('on'))}
   if(k==='drizzleColor'||k==='drizzleCount'||k==='drizzleWidth'||k==='drizzleAngle'||k==='drizzleWave'){S.drizzle=true;inputs.drizzle.el.checked=true}
   $('stage').classList.toggle('checker',S.transparent);
   dirty=true;
 }
+
+/* ---------------- undo / redo ---------------- */
+// Covers what the right-hand menu changes: settings, per-model colors and 90°
+// turns. The view (rotate, pan, zoom) and model positions are left alone.
+// A step stores only what it changed, so undoing it touches nothing else.
+const undoStack=[], redoStack=[];
+let committed={};
+function capture(){
+  const state={seed};
+  for(const k in S) state['S.'+k]=S[k];
+  loaded().forEach(m=>{state['color.'+m.colorId]=m.color; state['orient.'+m.id]=m.orient});
+  return state;
+}
+// record whatever changed since the last call as one step
+function commit(){
+  const now=capture();
+  const step=Object.keys(now).filter(key=>key in committed&&String(now[key])!==String(committed[key]))
+    .map(key=>({key,before:committed[key],after:now[key]}));
+  committed=now;
+  if(!step.length) return;
+  undoStack.push(step); redoStack.length=0;
+  if(undoStack.length>200) undoStack.shift();
+}
+function put(key,value){
+  if(key==='seed') seed=value;
+  else if(key.startsWith('S.')) S[key.slice(2)]=value;
+  else{
+    const [what,id]=key.split('.');
+    if(what==='color') loaded().find(m=>m.colorId===+id).color=value;
+    else{const m=loaded().find(m=>m.id===+id); m.orient=value; processMesh(m)}
+  }
+}
+function travel(from,to,side){
+  commit();
+  const now=capture();
+  while(from.length){
+    const step=from.pop();
+    // skip anything that belongs to a closed model or would change nothing
+    const changes=step.filter(c=>c.key in now&&String(now[c.key])!==String(c[side]));
+    if(!changes.length) continue;
+    changes.forEach(c=>put(c.key,c[side]));
+    const has=keys=>changes.some(c=>keys.includes(c.key));
+    if(has(['S.soft'])) loaded().forEach(uploadNormals);
+    if(has(['seed',...TOPPING_KEYS.map(k=>'S.'+k)])) rebuildToppings();
+    syncUI(); updateTags();
+    if(models[0]) showDimensions();
+    to.push(step); committed=capture(); dirty=true;
+    return true;
+  }
+  return false;
+}
+// a slider or color drag is one step (recorded on release), as is a button press
+document.querySelector('aside').addEventListener('change',commit);
+document.querySelector('aside').addEventListener('click',e=>{if(e.target.closest('button')) commit()});
+// Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z, Shift+Z or Ctrl+Y redoes
+addEventListener('keydown',e=>{
+  if(e.altKey) return;
+  const key=e.key.toLowerCase();
+  let redo;
+  if(key==='z'&&(e.ctrlKey||e.metaKey||e.shiftKey)) redo=e.shiftKey;
+  else if(key==='y'&&e.ctrlKey) redo=true;
+  else return;
+  e.preventDefault();
+  const done=redo?travel(redoStack,undoStack,'after'):travel(undoStack,redoStack,'before');
+  toast(done?(redo?'Redone.':'Undone.'):`Nothing to ${redo?'redo':'undo'}.`,false,1200);
+});
 
 /* ---------------- color helpers ---------------- */
 const hex = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
@@ -385,8 +462,9 @@ layout(location=5) in vec4 aM3;
 layout(location=6) in vec3 aTint;
 uniform mat4 uViewProj;
 uniform mat3 uModel;
-out vec3 vObj, vNrm, vWorld, vTint;
+out vec3 vObj, vNrm, vWorld, vTint, vBary;
 void main(){
+  vBary = vec3(0); vBary[gl_VertexID%3] = 1.;
   mat4 m = mat4(aM0,aM1,aM2,aM3);
   vObj = (m*vec4(aPos,1.)).xyz;
   vNrm = mat3(m)*aNrm;
@@ -416,7 +494,7 @@ float shadowAt(vec3 p, float bias){
 
 const FS = `#version 300 es
 ${COMMON}
-in vec3 vObj, vNrm, vWorld, vTint;
+in vec3 vObj, vNrm, vWorld, vTint, vBary;
 out vec4 frag;
 uniform mat3 uModel;
 uniform sampler2D uTopMap;
@@ -424,7 +502,7 @@ uniform int uKind;
 uniform vec3 uCam, uL, uColor, uSecond, uDrizzleColor, uDustColor, uLightColor, uEnvTint;
 uniform float uGloss,uReflect,uSheen,uDepth,uRipple,uRippleScale,uGrain,uBloom,uSwirl,uSwirlScale;
 uniform float uDrizzle,uDCount,uDWidth,uDAngle,uDWave,uDust;
-uniform float uKey,uFill,uRim,uExposure,uShadow;
+uniform float uKey,uFill,uRim,uExposure,uShadow,uWire;
 
 float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 // value noise with analytic gradient: x=value, yzw=derivative
@@ -560,6 +638,14 @@ void main(){
   col = neutral(col*uExposure);
   col = pow(clamp(col,0.,1.), vec3(1./2.2));
   col += (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+  if(uWire>.5 && uKind==0){ // triangle edges, about a pixel wide
+    vec3 w=max(fwidth(vBary),vec3(1e-6)), a=smoothstep(vec3(0),w*1.2,vBary);
+    float line=1.-min(a.x,min(a.y,a.z));
+    // faint where triangles are only a few pixels across, so dense meshes stay readable
+    float px=1./max(w.x,max(w.y,w.z));
+    vec3 ink = dot(uColor,vec3(.21,.72,.07))>.25 ? vec3(.1,.04,.02) : vec3(1.,.93,.82);
+    col=mix(col,ink,line*mix(.2,.85,smoothstep(3.,12.,px)));
+  }
   frag = vec4(col,1.);
 }`;
 
@@ -662,6 +748,7 @@ function initGL(){
 // set with "Zoom each separately" and kept after that is unticked.
 const LETTERS='ABC', MAX_MODELS=LETTERS.length;
 const models=Array(MAX_MODELS).fill(null);
+let modelSerial=0; // tells undo steps which model they belong to
 const loaded=()=>models.filter(Boolean);
 const DEFAULT_ORIENT=[1,0,0, 0,0,1, 0,-1,0]; // row-major; STL files are usually Z-up
 
@@ -679,7 +766,8 @@ function createModel(){ // GPU resources for one model
     gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);
   }
   gl.bindVertexArray(null);
-  return {raw:null, color:null, zoom:1, orient:DEFAULT_ORIENT, mesh:null, name:'', toppings:[], topTex, topFB, contact, rb, meshVAO, posBuf, nrmBuf};
+  const id=++modelSerial;
+  return {id, colorId:id, raw:null, color:null, zoom:1, off:[0,0], orient:DEFAULT_ORIENT, mesh:null, name:'', toppings:[], topTex, topFB, contact, rb, meshVAO, posBuf, nrmBuf};
 }
 function freeToppings(m){
   for(const t of m.toppings){gl.deleteVertexArray(t.vao);t.bufs.forEach(b=>gl.deleteBuffer(b))}
@@ -925,21 +1013,24 @@ function mul4(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;
 
 /* ---------------- view ---------------- */
 let view={};
-function resetView(){view={yaw:-.45,pitch:.62,zoom:1,pan:[0,0]}; resetOwnZooms()}
+function resetView(){view={yaw:-.45,pitch:.62,zoom:1,pan:[0,0]}; resetOwnZooms(); resetOffsets()}
 function resetOwnZooms(){loaded().forEach(m=>m.zoom=1)}
+// m.off is where Ctrl+drag has moved one model, in screen right / up units
+function resetOffsets(){loaded().forEach(m=>m.off=[0,0])}
 const splitting=()=>S.splitZoom&&loaded().length>1;
 const zoomOf=M=>view.zoom*M.zoom;
 resetView();
 
-function camera(aspect,zoom){
+function camera(aspect,zoom,off){
   const half=S.fov*Math.PI/360;
   const tv=Math.tan(half)/Math.min(aspect,1);
-  const dist=1.08/Math.sin(half)/zoom;
+  const dist=1.08/Math.sin(half); // zoom magnifies; the camera never moves into the model
   const cp=Math.cos(view.pitch), sp=Math.sin(view.pitch);
   const fwd=[0,-sp,-cp], right=[1,0,0], up=[0,cp,-sp];
-  const eye=[view.pan[0]-fwd[0]*dist, view.pan[1]-fwd[1]*dist, -fwd[2]*dist];
+  const sx=view.pan[0]-off[0], sy=view.pan[1]-off[1];
+  const eye=[0,1,2].map(i=>right[i]*sx+up[i]*sy-fwd[i]*dist);
   const V=new Float32Array([right[0],up[0],-fwd[0],0, right[1],up[1],-fwd[1],0, right[2],up[2],-fwd[2],0, -dot(right,eye),-dot(up,eye),dot(fwd,eye),1]);
-  const near=Math.max(.05,dist-5), far=dist+9, f=1/tv;
+  const near=Math.max(.05,dist-5), far=dist+9, f=zoom/tv;
   const Pm=new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
   return {vp:mul4(Pm,V), eye};
 }
@@ -1026,7 +1117,7 @@ function render(target,w,h,transparent,noShadow,list=loaded()){
 }
 function renderModel(model,target,[x,y,w,h],noShadow){
   const {mesh,topTex,contact}=model;
-  const M=modelMat(), L=lightDir(), cam=camera(w/h,zoomOf(model));
+  const M=modelMat(), L=lightDir(), cam=camera(w/h,zoomOf(model),model.off);
   // true size: shrink the smaller model on screen (equivalent to moving the camera away)
   const s=sizeScale(model);
   const vp=mul4(cam.vp,new Float32Array([s,0,0,0, 0,s,0,0, 0,0,s,0, 0,0,0,1])), eye=cam.eye.map(v=>v/s);
@@ -1075,7 +1166,7 @@ function renderModel(model,target,[x,y,w,h],noShadow){
   const set={uGloss:S.gloss,uReflect:S.reflect,uSheen:S.sheen,uDepth:S.depth,uRipple:S.ripple,uRippleScale:S.rippleScale,
     uGrain:S.grain,uBloom:S.bloom,uSwirl:S.swirl,uSwirlScale:S.swirlScale,uDrizzle:S.drizzle?1:0,uDCount:S.drizzleCount,
     uDWidth:S.drizzleWidth,uDAngle:S.drizzleAngle*Math.PI/180,uDWave:S.drizzleWave,uDust:S.dust,uKey:S.key,uFill:S.fill,
-    uRim:S.rim,uExposure:S.exposure,uShadow:S.shadow,uShadowSoft:S.shadowSoft*.6};
+    uRim:S.rim,uExposure:S.exposure,uWire:S.wire?1:0,uShadow:S.shadow,uShadowSoft:S.shadowSoft*.6};
   for(const key in set) if(U[key]) gl.uniform1f(U[key],set[key]);
   drawGeometry(model,m,true);
 }
@@ -1101,12 +1192,14 @@ function faceFront(){
   for(let i=0;i<mesh.pos.length;i++){const a=i%3,v=mesh.pos[i]; if(v<mn[a])mn[a]=v; if(v>mx[a])mx[a]=v}
   const [wide,tall,deep]=mx.map((v,a)=>v-mn[a]);
   const flat=tall<.4*Math.min(wide,deep);
+  commit();
   view={yaw:0,pitch:flat?Math.PI/2:0,zoom:1,pan:[0,0]};
-  resetOwnZooms(); updateTags();
-  S.spin=false; inputs.spin.el.checked=false;
+  resetOwnZooms(); resetOffsets(); updateTags();
+  S.spin=false; inputs.spin.el.checked=false; committed['S.spin']=false;
   dirty=true;
 }
 $('frontBtn').onclick=faceFront;
+$('wireBtn').onclick=()=>{S.wire=!S.wire; syncUI(); dirty=true};
 
 /* ---------------- export & print ---------------- */
 function exportSize(longEdge){
@@ -1162,9 +1255,9 @@ function cutoutCanvas(){
   const side=Math.min(max,Math.ceil(target*1.2));
   const parts=loaded().map(model=>{
     // never cut off a zoomed-in model
-    const {zoom,pan}=view, own=model.zoom; view.zoom=1; view.pan=[0,0]; model.zoom=1;
+    const {zoom,pan}=view, {zoom:own,off}=model; view.zoom=1; view.pan=[0,0]; model.zoom=1; model.off=[0,0];
     let full;
-    try{full=snapshot(side,side,true,true,[model])}finally{view.zoom=zoom;view.pan=pan;model.zoom=own}
+    try{full=snapshot(side,side,true,true,[model])}finally{view.zoom=zoom;view.pan=pan;model.zoom=own;model.off=off}
     const d=full.getContext('2d').getImageData(0,0,side,side).data;
     let x0=side,y0=side,x1=-1,y1=-1;
     for(let y=0;y<side;y++)for(let x=0;x<side;x++){
@@ -1231,26 +1324,44 @@ addEventListener('afterprint',()=>{printReady=false});
 
 /* ---------------- model info ---------------- */
 function showDimensions(){ // refreshed on every load and 90° rotation
-  const panel=$('dims'), table=document.createElement('table'), list=loaded();
+  const list=loaded(), many=list.length>1;
   const fmt=v=>v.toLocaleString(undefined,{maximumFractionDigits:2});
-  const addRow=cells=>{const row=table.insertRow(); for(const text of cells) row.insertCell().textContent=text};
-  const labels=['Width (left–right)','Depth (front–back)','Height (up–down)'];
-  if(list.length<2){
-    labels.forEach((label,i)=>{const v=models[0].mesh.size[i]; addRow([label,fmt(v)+' mm',fmt(v/25.4)+' in'])});
-  }else{
-    const [a,...others]=list.map(m=>m.mesh.size);
-    const signed=v=>(Math.abs(v)<.005?'':v>0?'+':'−')+fmt(Math.abs(v)<.005?0:Math.abs(v));
-    for(const [unit,k] of [['mm',1],['in',1/25.4]]){
-      addRow([unit==='mm'?'Millimeters':'Inches',...LETTERS.slice(0,list.length),...others.map((_,j)=>LETTERS[j+1]+' − A')]);
-      labels.forEach((label,i)=>addRow([label,...list.map(m=>fmt(m.mesh.size[i]*k)),...others.map(o=>signed((o[i]-a[i])*k))]));
-    }
-  }
-  const note=document.createElement('p'); note.textContent='STL files store no units; millimeters are assumed.';
-  panel.replaceChildren(table,note);
+  const signed=v=>(Math.abs(v)<.005?'':v>0?'+':'−')+fmt(Math.abs(v)<.005?0:Math.abs(v));
+  $('dims').replaceChildren(...list.map((m,n)=>{
+    const box=document.createElement('div'); box.className='chip dim';
+    const table=document.createElement('table');
+    const addRow=cells=>{const row=table.insertRow(); for(const text of cells) row.insertCell().textContent=text; return row};
+    // B and C also show how far they are from A
+    const head=addRow([many?LETTERS[n]:'','mm','in']);
+    if(n) head.insertCell().textContent='mm vs A';
+    ['Width','Depth','Height'].forEach((label,i)=>{
+      const v=m.mesh.size[i], row=addRow([label,fmt(v),fmt(v/25.4)]);
+      if(n) row.insertCell().textContent=signed(v-list[0].mesh.size[i]);
+    });
+    if(n) for(const row of table.rows) row.cells[3].className='vs';
+    box.append(table);
+    if(!n){const note=document.createElement('p'); note.textContent='mm assumed (STL has no units)'; box.append(note)}
+    return box;
+  }));
   $('infoBtn').hidden=false;
+  placeDimensions();
+}
+// put each box at the top of its model's pane
+function placeDimensions(){
+  const boxes=[...$('dims').children], count=boxes.length;
+  const wide=canvas.clientWidth>=canvas.clientHeight;
+  boxes.forEach((box,i)=>{
+    box.classList.toggle('tight',wide&&canvas.clientWidth/count<270);
+    // clear of the buttons along the top of the stage
+    const below=Math.ceil($('tools').getBoundingClientRect().bottom-canvas.getBoundingClientRect().top)+8;
+    Object.assign(box.style,wide
+      ?{left:`${(i+.5)*100/count}%`,right:'',top:`${below}px`,transform:'translateX(-50%)'}
+      :{left:'',right:'8px',top:i?`calc(${i*100/count}% + 6px)`:`${below}px`,transform:''});
+  });
 }
 function toggleInfo(open){
   $('dims').hidden=!open; $('infoBtn').setAttribute('aria-expanded',open);
+  if(open) placeDimensions();
 }
 $('infoBtn').onclick=()=>toggleInfo($('dims').hidden);
 addEventListener('keydown',e=>{if(e.key==='Escape') toggleInfo(false)});
@@ -1259,7 +1370,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape') toggleInfo(false)});
 function setMesh(slot,soup,name){
   // a newly loaded file starts with the same turns as the model it sits next to
   const partner=models.find((m,i)=>m&&i!==slot);
+  commit();
   const next=createModel();
+  if(models[slot]) next.colorId=models[slot].colorId; // a replacement keeps its color
   Object.assign(next,{raw:soup,name,orient:partner?partner.orient:DEFAULT_ORIENT,color:models[slot]?models[slot].color:null});
   try{ processMesh(next); }
   catch(e){ deleteModel(next); throw e; }
@@ -1268,6 +1381,7 @@ function setMesh(slot,soup,name){
   if(!partner) resetView(); // while comparing, keep the angle you are looking from
   else next.zoom=clampZoom(view.zoom)/view.zoom;
   syncModels();
+  committed=capture();
 }
 const replaceLabel=letter=>`⬆ <span class="word">Replace </span>${letter}`;
 // bring buttons, labels and panels in line with which models are loaded
@@ -1276,12 +1390,14 @@ function syncModels(){
   const count=loaded().length, many=count>1;
   updateTags();
   $('tools').classList.toggle('middle',!count);
-  $('openBtn').innerHTML=many?replaceLabel('A'):'⬆ Upload STL';
+  $('openBtn').innerHTML=many?replaceLabel('A'):count?'＋ Add another STL':'⬆ Upload STL';
   $('openBtn').classList.toggle('primary',!many);
   $('compareBtn').hidden=!count;
-  $('compareBtn').innerHTML=many?replaceLabel('B'):'⇆ Compare with 2nd STL';
-  $('thirdBtn').hidden=!many;
-  $('thirdBtn').innerHTML=count>2?replaceLabel('C'):'＋ Add 3rd STL';
+  $('compareBtn').innerHTML=many?replaceLabel('B'):'⬆ Replace';
+  $('compareBtn').title=many?'Load a different file into B':'Load a different file in place of this one';
+  $('thirdBtn').hidden=count<3;
+  $('thirdBtn').innerHTML=replaceLabel('C');
+  $('addBtn').hidden=!count||count>=MAX_MODELS;
   $('swapBtn').hidden=!many;
   $('swapBtn').textContent=count>2?'⇄ Reorder':'⇄ Swap';
   $('swapBtn').title=count>2?'Move each model one place along: A to B, B to C, C to A':'Switch the positions of A and B';
@@ -1292,12 +1408,8 @@ function syncModels(){
   $('turnC').hidden=count<3;
   layoutPanes();
   syncOneColor();
-  syncSplit();
   if(count) showDimensions();
   dirty=true;
-}
-function syncSplit(){
-  if($('splitNote')) $('splitNote').hidden=!S.splitZoom;
 }
 // the name label in each pane; shows zoom levels while they are separate or differ
 function updateTags(){
@@ -1309,12 +1421,13 @@ function updateTags(){
     el.title=m?(many?`Drag onto another model to swap places · ${m.name}`:m.name):'';
     el.classList.toggle('drag',many);
     if(!m) return;
-    const zoom=showZoom?`${zoomOf(m).toFixed(1)}× · `:'';
+    const z=zoomOf(m), zoom=showZoom?`${z.toFixed(z<1?2:z<100?1:0)}× · `:'';
     el.textContent=`${many?LETTERS[i]+' · ':''}${zoom}${m.name} · ${m.mesh.tris.toLocaleString()} triangles`;
   });
 }
 // put each label and the dividing lines where the panes are
 function layoutPanes(){
+  placeDimensions();
   const count=Math.max(1,loaded().length), wide=canvas.clientWidth>=canvas.clientHeight;
   models.forEach((_,i)=>{
     const style=$('info'+LETTERS[i]).style;
@@ -1355,31 +1468,33 @@ function dropTarget(e){
   const slot=paneAt(e.clientX,e.clientY);
   return slot===tagDrag.from?null:slot;
 }
-function markDropPane(slot){
+function markDropPane(slot,label){
   const mark=$('dropPane'); mark.hidden=slot===null;
   if(slot===null) return;
-  const count=loaded().length, wide=canvas.clientWidth>=canvas.clientHeight;
+  const count=Math.max(1,loaded().length), wide=canvas.clientWidth>=canvas.clientHeight;
   const at=`${slot*100/count}%`, size=`${100/count}%`;
   Object.assign(mark.style,wide?{left:at,width:size,top:'0',height:'100%'}:{left:'0',width:'100%',top:at,height:size});
-  mark.firstChild.textContent=`Swap with ${LETTERS[slot]}`;
+  mark.firstChild.textContent=label||`Swap with ${LETTERS[slot]}`;
 }
 models.forEach((_,from)=>{
   const el=$('info'+LETTERS[from]);
   el.addEventListener('pointerdown',e=>{
     if(tagDrag||e.button!==0||loaded().length<2) return;
     e.preventDefault(); el.setPointerCapture(e.pointerId);
-    tagDrag={el,from,id:e.pointerId,x:e.clientX,y:e.clientY};
+    tagDrag={el,from,id:e.pointerId,x:e.clientX,y:e.clientY,tap:true};
     el.classList.add('dragging');
   });
   el.addEventListener('pointermove',e=>{
     if(!tagDrag||e.pointerId!==tagDrag.id) return;
+    if(movedFar(e,tagDrag)) tagDrag.tap=false;
     el.style.transform=`translate(${e.clientX-tagDrag.x}px,${e.clientY-tagDrag.y}px)`;
     markDropPane(dropTarget(e));
   });
   el.addEventListener('pointerup',e=>{
     if(!tagDrag||e.pointerId!==tagDrag.id) return;
-    const to=dropTarget(e);
+    const to=dropTarget(e), tap=tagDrag.tap&&!movedFar(e,tagDrag);
     endTagDrag();
+    if(tap) return pickColorSlot(from);
     if(to===null) return;
     [models[from],models[to]]=[models[to],models[from]];
     syncModels();
@@ -1476,9 +1591,11 @@ async function chooseFile(slot){
   try{await loadFiles(await Promise.all(handles.map(h=>h.getFile())),slot,slot>0)}
   catch(e){toast('Could not read that file.',true,6000)}
 }
-$('openBtn').onclick=()=>chooseFile(0);
-$('compareBtn').onclick=()=>chooseFile(1);
+// with exactly one model these two are "Add another" and "Replace"
+$('openBtn').onclick=()=>chooseFile(loaded().length===1?1:0);
+$('compareBtn').onclick=()=>chooseFile(loaded().length===1?0:1);
 $('thirdBtn').onclick=()=>chooseFile(2);
+$('addBtn').onclick=()=>chooseFile(loaded().length);
 $('closeBtn').onclick=closeLast;
 $('swapBtn').onclick=swapModels;
 $('file').onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length) loadFiles(files,pickSlot,pickSlot>0)};
@@ -1488,16 +1605,31 @@ $('resetBtn').onclick=()=>{S={...DEFAULTS};seed=1;resetView();clearOwnColors();s
 const overlay=$('dropOverlay');
 const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
 let dragTimer=0;
+// the model a single dragged file would replace: the one under the pointer
+function replaceTarget(e){
+  if(!models[0]||e.dataTransfer.items.length>1) return null;
+  const r=canvas.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) return null;
+  return paneAt(e.clientX,e.clientY);
+}
+function endFileDrag(){
+  clearTimeout(dragTimer); overlay.style.display='none'; markDropPane(null);
+}
 function over(e){
   if(!hasFiles(e)) return;
   e.preventDefault(); e.stopPropagation();
   e.dataTransfer.dropEffect='copy';
-  overlay.textContent=models[2]?'Drop on A, B or C to replace it'
+  // over a model: light up just that one. Elsewhere: the full-window message
+  const slot=replaceTarget(e);
+  if(slot!==null) markDropPane(slot,`Drop to replace ${models[1]?LETTERS[slot]+' · ':''}${models[slot].name}`);
+  else markDropPane(null);
+  overlay.textContent=e.dataTransfer.items.length>1?'Drop to load these into A, B and C in order'
+    :models[2]?'Drop on A, B or C to replace it'
     :models[1]?'Drop on A or B to replace it, or on the side panel to add C'
     :'Drop your STL anywhere to dip it in chocolate (drop two or three to compare)';
-  overlay.style.display='flex';
+  overlay.style.display=slot===null?'flex':'none';
   // dragover repeats while a file is held; hide shortly after it stops
-  clearTimeout(dragTimer); dragTimer=setTimeout(()=>overlay.style.display='none',200);
+  clearTimeout(dragTimer); dragTimer=setTimeout(endFileDrag,200);
 }
 window.addEventListener('dragenter',over,true);
 window.addEventListener('dragover',over,true);
@@ -1520,7 +1652,7 @@ function slotAt(x,y){
 window.addEventListener('drop',e=>{
   if(!hasFiles(e)) return;
   e.preventDefault(); e.stopPropagation();
-  overlay.style.display='none';
+  endFileDrag();
   loadFiles([...e.dataTransfer.files],slotAt(e.clientX,e.clientY));
 },true);
 
@@ -1529,48 +1661,64 @@ const pointers=new Map();
 let pinchPane=0;
 canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,slot:paneAt(e.clientX,e.clientY),pan:e.shiftKey||e.button===2||e.button===1});
+  const start={x:e.clientX,y:e.clientY};
+  const move=e.ctrlKey||e.metaKey; // moves just the model under the pointer
+  const tap=e.button===0&&!e.shiftKey&&!move&&!pointers.size; // left click or a single finger
+  pointers.forEach(p=>p.tap=false);
+  pointers.set(e.pointerId,{...start,start,tap,move,slot:paneAt(e.clientX,e.clientY),pan:e.shiftKey||e.button===2||e.button===1});
   if(pointers.size===2){ // a pinch zooms the pane between the two fingers
     const [a,b]=[...pointers.values()];
     pinchPane=paneAt((a.x+b.x)/2,(a.y+b.y)/2);
   }
 });
 const drop=e=>pointers.delete(e.pointerId);
-canvas.addEventListener('pointerup',drop); canvas.addEventListener('pointercancel',drop);
+canvas.addEventListener('pointerup',e=>{
+  const p=pointers.get(e.pointerId);
+  if(p&&p.tap&&!movedFar(e,p.start)) pickColorSlot(p.slot);
+  drop(e);
+});
+canvas.addEventListener('pointercancel',drop);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointermove',e=>{
   const p=pointers.get(e.pointerId); if(!p) return;
+  // a Mac Ctrl+click can swallow the button release: stop once nothing is held
+  if(e.pointerType==='mouse'&&!e.buttons) return pointers.delete(e.pointerId);
+  if(p.tap&&movedFar(e,p.start)) p.tap=false;
   const dx=e.clientX-p.x, dy=e.clientY-p.y;
   if(pointers.size===2){
     const [a,b]=[...pointers.values()], other=a===p?b:a;
     const before=Math.hypot(p.x-other.x,p.y-other.y), after=Math.hypot(e.clientX-other.x,e.clientY-other.y);
     if(before>0) zoomBy(after/before,pinchPane);
-  }else if(p.pan){
+  }else if(p.move||p.pan){
     const [,,pw,ph]=panes(canvas.clientWidth,canvas.clientHeight,loaded().length)[0];
-    const k=2.2/zoomOf(models[p.slot]||models[0]||{zoom:1})/Math.min(pw,ph); view.pan[0]-=dx*k; view.pan[1]+=dy*k;
+    const k=2.2/zoomOf(models[p.slot]||models[0]||{zoom:1})/Math.min(pw,ph); const own=p.move&&models[p.slot];
+    if(own){own.off[0]+=dx*k; own.off[1]-=dy*k}
+    else{view.pan[0]-=dx*k; view.pan[1]+=dy*k}
   }else{
     view.yaw+=dx*.008; view.pitch=Math.max(-.15,Math.min(1.54,view.pitch+dy*.008));
   }
   p.x=e.clientX; p.y=e.clientY; dirty=true;
 });
-const clampZoom=z=>Math.max(.3,Math.min(8,z));
+const ZOOM_MIN=.05, ZOOM_MAX=2000;
+const clampZoom=z=>Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,z));
 function zoomBy(k,slot){
   const own=splitting()&&models[slot];
   if(own) own.zoom=clampZoom(zoomOf(own)*k)/view.zoom;
   else{ // all together: stop at the limits without changing how they compare
     const all=loaded().map(zoomOf);
     if(!all.length) all.push(view.zoom);
-    view.zoom*=k>1?Math.min(k,Math.max(1,8/Math.max(...all))):Math.max(k,Math.min(1,.3/Math.min(...all)));
+    view.zoom*=k>1?Math.min(k,Math.max(1,ZOOM_MAX/Math.max(...all))):Math.max(k,Math.min(1,ZOOM_MIN/Math.min(...all)));
   }
   updateTags();
   dirty=true;
 }
 const onWheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*(e.deltaMode?.04:.0012)),paneAt(e.clientX,e.clientY))};
 [canvas,...[...LETTERS].map(l=>$('info'+l))].forEach(el=>el.addEventListener('wheel',onWheel,{passive:false}));
-canvas.addEventListener('dblclick',()=>{resetView();updateTags();dirty=true});
+canvas.addEventListener('dblclick',e=>{if(e.ctrlKey||e.metaKey) return; resetView();updateTags();dirty=true});
 
 /* ---------------- start ---------------- */
 buildUI();
+committed=capture();
 if(!gl){
   toast('This browser cannot run WebGL 2, which the app needs. Try a current Chrome, Edge, Firefox or Safari.',true,0);
 }else{
