@@ -28,12 +28,21 @@ canvas#gl:active{cursor:grabbing}
 .divider{position:absolute;pointer-events:none;background:#8a7468;opacity:.55}
 .divider.v{top:0;bottom:0;width:2px;margin-left:-1px}
 .divider.h{left:0;right:0;height:2px;margin-top:-1px}
-.onecolor{display:grid;gap:7px;padding-top:9px;border-top:1px solid var(--line)}
-.swatches.two{grid-template-columns:1fr 1fr}
+.modelBtns{position:absolute;z-index:3;display:flex;gap:6px}
+.modelBtns button{display:flex;align-items:center;gap:7px;padding:7px 13px 7px 9px;font-weight:700;white-space:nowrap;background:#fff;color:#2a1a12;border-color:#cfc1b7;box-shadow:0 3px 12px #0004}
+.colorBtn i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px #0004}
+.colorBtn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+@media (pointer:coarse){.modelBtns button{min-height:36px}}
+#colorPop{--text:#2a1a12;--dim:#6e5b50;--line:#e3d9d2;color:var(--text);color-scheme:light;position:fixed;z-index:16;display:grid;align-content:start;gap:8px;width:300px;overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0006;padding:10px}
+#colorPop .head{display:flex;align-items:center;justify-content:space-between}
+#colorPop .head button{padding:5px 10px}
+#colorPop button:not(.primary){background:#fff;border-color:#cfc1b7}
+#colorPop button:not(.primary):hover{border-color:var(--accent)}
+#colorPop .sw.on{background:#fdf0e1;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 button:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
 #infoBtn{position:absolute;top:12px;right:12px;padding:11px 14px;background:#fff;color:#2a1a12;border-color:#cfc1b7;box-shadow:0 3px 12px #0003}
-#exportBtn{display:none;position:absolute;top:12px;left:12px;padding:11px 14px;background:#fff;color:#2a1a12;border-color:#cfc1b7;box-shadow:0 3px 12px #0003}
+#exportBtn{position:fixed;top:10px;right:12px;z-index:15;padding:7px 14px;color:#2a1a12;box-shadow:0 3px 12px #0003}
 #tools #moreBtn{display:none}
 #dims{position:absolute;inset:0;z-index:6;pointer-events:none}
 .dim{padding:8px 11px;width:max-content;font-size:12px}
@@ -47,7 +56,7 @@ button:disabled{opacity:.45;cursor:default}
 .dim .warn{color:#ffc46b;font-size:11px;font-weight:700;max-width:230px}
 .dim.tight .warn{max-width:150px}
 .dim.tight .vs,.dim.tight .units{display:none}
-#toast{pointer-events:none;left:50%;top:68px;width:max-content;transform:translateX(-50%);display:none;max-width:90%;text-align:center;z-index:5}
+#toast{pointer-events:none;left:50%;top:104px;width:max-content;transform:translateX(-50%);display:none;max-width:90%;text-align:center;z-index:5}
 #toast.err{border-color:#d4604a;color:#ffd2c8}
 aside{--text:#2a1a12;--dim:#6e5b50;--line:#e3d9d2;color:var(--text);background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 aside{color-scheme:light}
@@ -81,17 +90,29 @@ summary{cursor:pointer;padding:11px 16px;font-weight:700;user-select:none}
 input[type=range]{width:100%;accent-color:var(--accent);margin:0}
 .slide{min-width:0}
 .slide input[type=range]{display:block}
+.bright .slide{position:relative;grid-column:1/-1}
+.bright label,.bright output{display:none}
+/* the mark at the middle */
+.bright .slide::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:6px;margin:-13px 0 0 -2px;background:#111;pointer-events:none}
+.bright input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:none;cursor:pointer}
+.bright input::-webkit-slider-runnable-track{box-sizing:border-box;height:26px;border:2px solid #b0b0ad;border-radius:8px;background:linear-gradient(90deg,var(--tint,#fff),#000)}
+.bright input::-moz-range-track{box-sizing:border-box;height:26px;border:2px solid #b0b0ad;border-radius:8px;background:linear-gradient(90deg,var(--tint,#fff),#000)}
+.bright input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:16px;height:32px;margin-top:-5px;border:1px solid #bbb;border-radius:8px;background:#fff;box-shadow:0 1px 4px #0007}
+.bright input::-moz-range-thumb{box-sizing:border-box;width:16px;height:32px;border:1px solid #bbb;border-radius:8px;background:#fff;box-shadow:0 1px 4px #0007}
 input[type=color]{height:28px;background:none;border:1px solid var(--line);border-radius:6px;padding:2px;cursor:pointer}
 input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;justify-self:start}
 select{font:inherit;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px}
 .swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.swatches.backdrops{grid-template-columns:1fr 1fr 1.4fr}
 .sw{display:flex;align-items:center;gap:6px;padding:6px 7px;font-size:12px;text-align:left}
 .sw i{width:18px;height:18px;border-radius:5px;flex:none;box-shadow:inset 0 2px 3px #fff5,inset 0 -3px 4px #0006}
 .sw.on{border-color:var(--accent);background:#e9a45b22}
-footer{border-top:1px solid var(--line);padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* opened by the Export button */
+footer{display:none;position:fixed;top:48px;right:6px;z-index:15;width:min(340px,calc(100vw - 12px));max-height:calc(100dvh - 54px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0006;padding:10px;grid-template-columns:1fr 1fr;gap:8px}
+footer.open{display:grid}
 footer button{padding:9px}
 #cutoutBtn,#dlMenu{grid-column:1/-1}
-#dlMenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#dlMenu{order:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
 aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 #dropOverlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(40,18,6,.82);border:4px dashed var(--accent);font-size:26px;font-weight:700;pointer-events:none;text-align:center;padding:20px}
 #printArea{display:none}
@@ -105,8 +126,7 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
  .dim td{padding-top:1px;padding-bottom:1px}
  .dim .units{display:none}
  #tools.middle{right:8px}
- #tools.three .word{display:none}
- #toast{top:108px}
+ #toast{top:136px}
 }
 /* phones and touchscreens: controls on the left, their words and values on the right,
    where a thumb can scroll the menu without touching anything */
@@ -118,33 +138,35 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
  .ctl .slide,.ctl select,.ctl input[type=color],.ctl input[type=checkbox]{grid-column:1;grid-row:1/3}
  .slide{padding:0 6px}
  .slide input[type=range]{display:block;height:40px}
+ .bright .slide{grid-column:1}
+ .bright label,.bright output{display:block}
 }
-/* small screens (phones, and tablets under about 8 inches, either way up): the
-   buttons from under the menu open from "Export" at the top of the picture */
+/* small screens (phones, and tablets under about 8 inches, either way up) */
 @media (max-width:760px),(pointer:coarse) and (max-height:700px){
- #exportBtn{display:block;top:6px;left:6px;padding:9px 8px;font-size:11px}
+ #exportBtn{top:6px;right:6px;padding:9px 8px;font-size:11px}
+ .modelBtns{gap:4px}
+ .modelBtns button{gap:5px;min-height:32px;padding:5px 8px 5px 6px;font-size:11px}
+ .colorBtn i{width:13px;height:13px}
  #infoBtn{top:6px;right:6px;padding:9px 10px;font-size:11px}
- #tools{top:6px;left:80px;right:70px;gap:4px}
+ #tools{top:6px;left:6px;right:70px;gap:4px}
  #tools button{padding:9px 5px;font-size:11px}
- /* three or more models use short labels, so they fit between Export and Info */
- #tools.three{gap:3px}
- #tools.three .word{display:none}
  #tools.middle{top:50%;left:12px;right:8px}
  #tools #moreBtn{display:inline-block}
  #addBtn{display:none}
- footer{display:none;position:fixed;top:46px;left:6px;z-index:15;width:min(340px,calc(100vw - 12px));max-height:calc(100dvh - 54px);overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0006;padding:10px}
- footer.open{display:grid}
- #dlMenu{order:1;padding:10px 0 0;border-bottom:0;border-top:1px solid var(--line)}
 }
-/* upright phones: two models' worded buttons need the full width, below Export and Info */
-@media (max-width:500px){
- #tools.many:not(.three){top:46px;left:6px;right:6px}
+/* stacked layout: the picture is at the top, so Export takes its right corner
+   and Info moves to the left one */
+@media (max-width:760px){
+ #infoBtn{right:auto;left:6px}
+ #tools{left:70px;right:80px}
 }
 /* a swipe up or down over a slider scrolls; only a sideways drag or a tap sets it */
 @media (pointer:coarse){
  .slide{touch-action:pan-y;cursor:pointer}
  .slide input[type=range]{pointer-events:none}
 }
+/* a strip under the menu for the corner page-info icon, so it covers no control */
+aside{padding-bottom:28px}
 @media print{
  @page{margin:10mm}
  html,body{height:auto;background:#fff;margin:0}
@@ -163,10 +185,6 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
     <div class="divider" id="divider3" hidden></div>
     <div id="tools" class="middle">
       <button class="primary" id="openBtn">⬆ Upload STL</button>
-      <button id="compareBtn" hidden></button>
-      <button id="thirdBtn" title="Load a different file into C" hidden></button>
-      <button id="fourthBtn" title="Load a different file into D" hidden></button>
-      <button id="swapBtn" title="Switch the positions of A and B" hidden>⇄ Swap</button>
       <button id="closeBtn" title="Remove the last model" hidden>✕ Close B</button>
       <button class="primary" id="moreBtn" title="Load another STL and view them side by side" hidden>＋ Add</button>
     </div>
@@ -175,14 +193,15 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
     <div class="chip tag" id="infoB" hidden></div>
     <div class="chip tag" id="infoC" hidden></div>
     <div class="chip tag" id="infoD" hidden></div>
-    <button id="infoBtn" aria-expanded="false" aria-controls="dims" hidden>ⓘ Info</button>
-    <button id="exportBtn" aria-expanded="false" aria-controls="actions" hidden>⤓ Export</button>
+    <button id="infoBtn" title="Show or hide measurements (I)" aria-keyshortcuts="I" aria-expanded="false" aria-controls="dims" hidden>ⓘ Info</button>
+    <div id="colorBtns"></div>
     <div id="dims" hidden></div>
     <div class="chip" id="toast" role="status"></div>
   </main>
   <aside>
     <header>
       <h1>🍫 Chocolatizer</h1>
+      <button id="exportBtn" aria-expanded="false" aria-controls="actions" hidden>⤓ Export</button>
       <div class="row">
         <button id="resetBtn">Reset all</button>
         <button id="addBtn" title="Load another STL and view them side by side" hidden>＋ Add another STL</button>
@@ -203,6 +222,7 @@ aside #wireBtn[aria-pressed="true"]{background:#fdf0e1;border-color:var(--accent
     </footer>
   </aside>
 </div>
+<div id="colorPop" role="dialog" aria-label="Model color" hidden></div>
 <div id="dropOverlay"></div>
 <div id="printArea"><img id="printImg" alt="Chocolate render"></div>
 
@@ -229,8 +249,8 @@ const DEFAULTS = {
   dust:0, dustColor:'#8a4a28',
   sprinkles:0, nuts:0, salt:0, goldflake:0, pearls:0, topSize:1, sprinkleStyle:'rainbow',
   lightAz:-35, lightEl:48, key:1, fill:.5, rim:.5, lightTemp:.15, exposure:1, shadow:.6, shadowSoft:.5,
-  bg1:'#ffffff', bg2:'#ffffff', vignette:0, floor:true, transparent:false,
-  fov:30, spin:false, trueSize:true, splitZoom:false, splitRotate:false, wire:false,
+  bg1:'#ffffff', bgTint:'#ffffff', floor:true, transparent:false,
+  fov:30, spin:false, splitZoom:false, splitRotate:false, wire:false,
   size:'2048', shape:'view', paper:'white'
 };
 let S = {...DEFAULTS};
@@ -245,14 +265,9 @@ const O = (k,label,opts) => ({t:'select',k,label,opts});
 const SECTIONS = [
  ['Compare',true,[{t:'toggles',items:[
      {k:'splitZoom',label:'Zoom each separately',on:'Scroll or pinch over a model to zoom just that one.'},
-     {k:'splitRotate',label:'Rotate each separately',on:'Drag a model to turn just that one, in any direction.'}]},
-   T('trueSize','True relative size'),
-   {t:'buttons',items:[['Tip B 90°',()=>rotateModel(0,1)],['Turn B 90°',()=>rotateModel(1,1)],['Roll B 90°',()=>rotateModel(2,1)]]},
-   {t:'buttons',id:'turnC',items:[['Tip C 90°',()=>rotateModel(0,2)],['Turn C 90°',()=>rotateModel(1,2)],['Roll C 90°',()=>rotateModel(2,2)]]},
-   {t:'buttons',id:'turnD',items:[['Tip D 90°',()=>rotateModel(0,3)],['Turn D 90°',()=>rotateModel(1,3)],['Roll D 90°',()=>rotateModel(2,3)]]},
-   {t:'onecolor'}]],
- ['Chocolate',true,[{t:'presets'}, C('color','Color'), R('shade','Shade',-1,1,.02), R('warmth','Warmth / hue',-30,30,1,deg), R('sat','Saturation',0,2,.02), R('gloss','Glossiness',0,1,.01), R('reflect','Reflections',0,2,.02), R('sheen','Edge sheen',0,1,.01), R('depth','Melty glow',0,1,.01)]],
- ['Background',true,[{t:'bgswatches'}, C('bg1','Color'), C('bg2','Gradient edge'), R('vignette','Vignette',0,1,.01), T('transparent','Transparent'), {t:'button',label:'Reset background',fn:()=>resetBackground()}]],
+     {k:'splitRotate',label:'Rotate each separately',on:'Drag a model to turn just that one, in any direction.'}]}]],
+ ['Background',true,[{t:'bgswatches'}, C('bg1','Color'), {t:'brightness'}]],
+ ['Color Adjustments',true,[{t:'presets'}, C('color','Color'), R('shade','Shade',-1,1,.02), R('warmth','Warmth / hue',-30,30,1,deg), R('sat','Saturation',0,2,.02), R('gloss','Glossiness',0,1,.01), R('reflect','Reflections',0,2,.02), R('sheen','Edge sheen',0,1,.01), R('depth','Melty glow',0,1,.01)]],
  ['Lighting',false,[R('lightAz','Light direction',-180,180,1,deg), R('lightEl','Light height',5,85,1,deg), R('key','Main light',0,2,.02), R('fill','Fill light',0,1.5,.02), R('rim','Back light',0,1.5,.02), R('lightTemp','Light warmth',-1,1,.02), R('exposure','Exposure',.4,2,.02), R('shadow','Shadows',0,1,.01), R('shadowSoft','Shadow softness',0,1,.01)]],
  ['Surface',false,[R('soft','Soften edges',0,85,1,deg), R('ripple','Hand-poured',0,1,.01), R('rippleScale','Ripple scale',1,12,.1,num), R('grain','Grain',0,1,.01), R('bloom','Cocoa bloom',0,1,.01)]],
  ['Marble swirl',false,[R('swirl','Amount',0,1,.01), R('swirlScale','Scale',.5,6,.1,num), C('second','Second color')]],
@@ -269,107 +284,173 @@ function buildUI(){
   for(const [title,open,items] of SECTIONS){
     const d = document.createElement('details'); d.open = open;
     if(title==='Compare'){d.id='compareSection'; d.hidden=!models[1]}
-    else d.id=title.split(' ')[0].toLowerCase()+'Section';
+    else d.id=title.split(' ')[0].toLowerCase()+'Section'; // e.g. colorSection
     const s = document.createElement('summary'); s.textContent = title; d.append(s);
     const body = document.createElement('div'); body.className='body'; d.append(body);
     for(const c of items) body.append(makeControl(c));
     root.append(d);
   }
   syncUI();
+  toggles.splitZoom.title='Zoom each separately (Z)';
+  toggles.splitRotate.title='Rotate each separately (R)';
 }
-const BACKGROUNDS = {White:'#ffffff', Black:'#111111', Cream:'#f6e7cf', Pink:'#f8cfd8', Mint:'#cfeada', Sky:'#cfe4f7'};
+const BACKGROUNDS = {White:'#ffffff', Black:'#111111', Transparent:'transparent'};
 function setBackground(color){
-  Object.assign(S,{bg1:color,bg2:color,transparent:false}); syncUI(); dirty=true;
+  if(color==='transparent') S.transparent=true;
+  else Object.assign(S,{bg1:color,bgTint:tintOf(color),transparent:false});
+  syncUI(); dirty=true;
 }
-function resetBackground(){
-  const {bg1,bg2,vignette,transparent}=DEFAULTS;
-  Object.assign(S,{bg1,bg2,vignette,transparent}); syncUI(); dirty=true;
+/* The bar under the background color runs from that color at full brightness (left)
+   to black (right). The full-bright color is kept, so black can be brightened again. */
+function tintOf(color){
+  const c=hex(color), top=Math.max(...c);
+  return toHex(top?c.map(v=>v/top):[1,1,1]);
 }
-/* color for just one of the compared models; null means the shared color */
-let colorSlot=1;
-// clicking or tapping a model picks it here
-function pickColorSlot(slot){
-  if(loaded().length<2||!models[slot]) return;
-  colorSlot=slot; syncOneColor();
-}
-// a press that barely moves is a click or tap, not a rotate, pan or drag
-const movedFar=(e,from)=>Math.hypot(e.clientX-from.x,e.clientY-from.y)>6;
-function setOwnColor(color){
-  const m=models[colorSlot]; if(!m) return;
-  m.color=color; syncOneColor(); dirty=true;
-}
-function clearOwnColors(){
-  loaded().forEach(m=>m.color=null); syncOneColor();
-}
-function makeOneColor(){
-  const box=document.createElement('div'); box.className='onecolor';
-  const heading=document.createElement('b'); heading.textContent='Color one only';
-  const slots=document.createElement('div'); slots.className='swatches';
-  slots.id='colorSlots';
-  [...LETTERS].forEach((letter,i)=>{
-    const b=document.createElement('button'); b.className='sw'; b.dataset.slot=i;
-    b.append(document.createElement('i'),letter+' only');
-    b.onclick=()=>{colorSlot=i;syncOneColor()};
-    slots.append(b);
+const toHex=c=>'#'+c.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
+function makeBrightness(){
+  const w=document.createElement('div'); w.className='ctl range bright';
+  const label=document.createElement('label'); label.textContent='Darkness'; label.htmlFor='bgDark';
+  const el=document.createElement('input'); el.type='range'; el.id='bgDark';
+  Object.assign(el,{min:0,max:1,step:.01});
+  const out=document.createElement('output'); out.id='bgDarkOut';
+  el.addEventListener('input',()=>{
+    S.bg1=toHex(hex(S.bgTint).map(v=>v*(1-el.value)));
+    S.transparent=false; syncUI(); dirty=true;
   });
+  w.append(label,touchSlider(el),out);
+  return w;
+}
+function syncBrightness(){
+  const el=$('bgDark'); if(!el) return;
+  const dark=1-Math.max(...hex(S.bg1));
+  el.value=dark; $('bgDarkOut').textContent=pct(+el.value);
+  el.style.setProperty('--tint',S.bgTint);
+}
+/* each model's own color, shade and reflections, from the Color button over it;
+   null means the shared setting from the menu */
+let popModel=null;
+// a press that barely moves is a click or tap, not a drag
+const movedFar=(e,from)=>Math.hypot(e.clientX-from.x,e.clientY-from.y)>6;
+function setOwn(key,value){
+  if(!popModel) return;
+  popModel[key]=value; syncColors(); dirty=true;
+}
+function clearOwn(key){
+  loaded().forEach(m=>m[key]=null); syncColors();
+}
+function buildColorUI(){
+  [...LETTERS].forEach((letter,i)=>{
+    const b=document.createElement('button'); b.className='colorBtn'; b.id='color'+letter;
+    b.setAttribute('aria-expanded',false); b.setAttribute('aria-controls','colorPop');
+    b.append(document.createElement('i'),'Color');
+    b.onclick=()=>{popModel&&popModel===models[i]?closeColorPop():openColorPop(models[i])};
+    const swap=document.createElement('button'); swap.id='replace'+letter; swap.textContent='⬆ Replace';
+    swap.title='Load a different file in place of this one';
+    swap.onclick=()=>chooseFile(i,true);
+    const pair=document.createElement('div'); pair.className='modelBtns'; pair.id='over'+letter; pair.hidden=true;
+    pair.append(b,swap); $('colorBtns').append(pair);
+  });
+  const head=document.createElement('div'); head.className='head';
+  const title=document.createElement('b'); title.id='popTitle';
+  const close=document.createElement('button'); close.textContent='✕'; close.setAttribute('aria-label','Close'); close.onclick=closeColorPop;
+  head.append(title,close);
   const choices=document.createElement('div'); choices.className='swatches';
   for(const [name,p] of Object.entries(PRESETS)){
     const b=document.createElement('button'); b.className='sw'; b.dataset.one=p.color;
     const i=document.createElement('i'); i.style.background=p.color; b.append(i,name);
-    b.onclick=()=>setOwnColor(p.color);
+    b.onclick=()=>setOwn('color',p.color);
     choices.append(b);
   }
-  const custom=document.createElement('div'); custom.className='ctl';
-  const label=document.createElement('label'); label.textContent='Custom'; label.htmlFor='oneColor';
-  const input=document.createElement('input'); input.type='color'; input.id='oneColor';
-  input.oninput=()=>setOwnColor(input.value);
-  custom.append(label,input);
-  const row=document.createElement('div'); row.className='row';
-  const reset=document.createElement('button'); reset.id='sharedColorBtn'; reset.onclick=()=>setOwnColor(null);
-  row.append(reset);
-  box.append(heading,slots,choices,custom,row);
-  return box;
+  const row=(text,id,type)=>{
+    const w=document.createElement('div'); w.className='ctl';
+    const l=document.createElement('label'); l.textContent=text; l.htmlFor=id;
+    const el=document.createElement('input'); el.type=type; el.id=id;
+    w.append(l);
+    return [w,el];
+  };
+  const [custom,color]=row('Custom','oneColor','color');
+  color.oninput=()=>setOwn('color',color.value);
+  custom.append(color);
+  const slider=(text,key,id,min,max)=>{
+    const [w,el]=row(text,id,'range');
+    Object.assign(el,{min,max,step:.02});
+    const out=document.createElement('output'); out.id=id+'Out';
+    el.addEventListener('input',()=>setOwn(key,+el.value));
+    w.classList.add('range'); w.append(touchSlider(el),out);
+    return w;
+  };
+  $('colorPop').append(head,choices,custom,slider('Shade','shade','oneShade',-1,1),slider('Reflections','reflect','oneReflect',0,2));
+  // the same undo steps as the menu
+  $('colorPop').addEventListener('change',commit);
+  $('colorPop').addEventListener('click',e=>{if(e.target.closest('button')) commit()});
 }
-function syncOneColor(){
-  if(!$('oneColor')) return;
-  const count=Math.max(2,loaded().length); // the panel only shows while comparing
-  if(colorSlot>=count) colorSlot=count-1;
-  $('colorSlots').classList.toggle('two',count!==3);
-  const m=models[colorSlot];
-  document.querySelectorAll('.sw[data-slot]').forEach(b=>{
-    const other=models[+b.dataset.slot];
-    b.hidden=+b.dataset.slot>=count;
-    b.classList.toggle('on',+b.dataset.slot===colorSlot);
-    b.setAttribute('aria-pressed',+b.dataset.slot===colorSlot);
-    b.firstChild.style.background=(other&&other.color)||S.color;
+function syncColors(){
+  models.forEach((m,i)=>{
+    const b=$('color'+LETTERS[i]);
+    if(!b||!m) return;
+    b.firstChild.style.background=m.color||S.color;
+    b.setAttribute('aria-label',loaded().length>1?`Color ${LETTERS[i]}`:'Color');
+    $('replace'+LETTERS[i]).setAttribute('aria-label',loaded().length>1?`Replace ${LETTERS[i]}`:'Replace');
+    b.setAttribute('aria-expanded',m===popModel);
   });
-  document.querySelectorAll('.sw[data-one]').forEach(b=>b.classList.toggle('on',!!m&&m.color===b.dataset.one));
-  $('oneColor').value=(m&&m.color)||S.color;
-  $('sharedColorBtn').textContent=`Give ${LETTERS[colorSlot]} the shared color`;
-  $('sharedColorBtn').disabled=!(m&&m.color);
+  const m=popModel; if(!m) return;
+  $('popTitle').textContent=loaded().length>1?`Color · ${LETTERS[models.indexOf(m)]}`:'Color';
+  document.querySelectorAll('.sw[data-one]').forEach(b=>b.classList.toggle('on',m.color===b.dataset.one));
+  $('oneColor').value=m.color||S.color;
+  for(const [key,id] of [['shade','oneShade'],['reflect','oneReflect']]){
+    const value=m[key]??S[key];
+    $(id).value=value; $(id+'Out').textContent=pct(value);
+  }
 }
+// beside its button on a computer; on small screens over the menu, so the models stay in view
+function placeColorPop(){
+  if(!popModel) return;
+  const pop=$('colorPop'), small=matchMedia('(max-width:760px),(pointer:coarse) and (max-height:700px)').matches;
+  Object.assign(pop.style,{left:'',top:'',bottom:'',width:'',maxHeight:''});
+  if(small){
+    const a=document.querySelector('aside').getBoundingClientRect();
+    Object.assign(pop.style,{left:a.left+'px',width:a.width+'px',bottom:'0px',maxHeight:a.height+'px'});
+    return;
+  }
+  pop.style.maxHeight='calc(100dvh - 16px)';
+  const r=$('color'+LETTERS[models.indexOf(popModel)]).getBoundingClientRect();
+  pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left+r.width/2-pop.offsetWidth/2))+'px';
+  pop.style.top=Math.max(8,Math.min(innerHeight-pop.offsetHeight-8,r.bottom+6))+'px';
+}
+function openColorPop(m){
+  if(!m) return;
+  toggleExport(false);
+  popModel=m; $('colorPop').hidden=false; syncColors(); placeColorPop();
+}
+function closeColorPop(){
+  if(!popModel) return;
+  popModel=null; $('colorPop').hidden=true; syncColors();
+}
+addEventListener('pointerdown',e=>{if(!e.target.closest('#colorPop,.colorBtn')) closeColorPop()});
+addEventListener('keydown',e=>{if(e.key==='Escape') closeColorPop()});
+addEventListener('resize',placeColorPop);
 function makeControl(c){
   if(c.t==='bgswatches'){
-    const g=document.createElement('div'); g.className='swatches';
+    const g=document.createElement('div'); g.className='swatches backdrops';
     for(const [name,color] of Object.entries(BACKGROUNDS)){
       const b=document.createElement('button'); b.className='sw'; b.dataset.bg=color;
-      const i=document.createElement('i'); i.style.background=color; b.append(i,name);
+      const i=document.createElement('i'); i.style.background=color==='transparent'?'repeating-conic-gradient(#bbb 0 25%,#fff 0 50%) 0 0/9px 9px':color; b.append(i,name);
       b.onclick=()=>setBackground(color);
       g.append(b);
     }
     return g;
   }
+  if(c.t==='brightness') return makeBrightness();
   if(c.t==='presets'){
     const g=document.createElement('div'); g.className='swatches';
     for(const [name,p] of Object.entries(PRESETS)){
       const b=document.createElement('button'); b.className='sw'; b.dataset.preset=name;
       const i=document.createElement('i'); i.style.background=p.color; b.append(i,name);
-      b.onclick=()=>{Object.assign(S,p,{preset:name,shade:DEFAULTS.shade,warmth:0,sat:1});clearOwnColors();syncUI();dirty=true};
+      b.onclick=()=>{Object.assign(S,p,{preset:name,shade:DEFAULTS.shade,warmth:0,sat:1});clearOwn('color');clearOwn('shade');syncUI();dirty=true};
       g.append(b);
     }
     return g;
   }
-  if(c.t==='onecolor') return makeOneColor();
   if(c.t==='toggles'){ // buttons that are either on or off
     const g=document.createElement('div'); g.className='row toggles';
     for(const {k,label,on} of c.items){
@@ -455,24 +536,24 @@ function syncUI(){
   for(const [k,b] of Object.entries(toggles)) b.setAttribute('aria-pressed',!!S[k]);
   document.querySelectorAll('.sw[data-preset]').forEach(b=>b.classList.toggle('on',b.dataset.preset===S.preset));
   markBackground();
-  syncOneColor();
+  syncBrightness();
+  syncColors();
   $('stage').classList.toggle('checker',S.transparent);
   $('wireBtn').setAttribute('aria-pressed',S.wire);
   $('wireBtn').textContent=S.wire?'Hide triangles':'Show triangles';
 }
 function markBackground(){
-  document.querySelectorAll('.sw[data-bg]').forEach(b=>b.classList.toggle('on',!S.transparent&&b.dataset.bg===S.bg1&&S.bg1===S.bg2));
+  document.querySelectorAll('.sw[data-bg]').forEach(b=>b.classList.toggle('on',S.transparent?b.dataset.bg==='transparent':b.dataset.bg===S.bg1));
 }
 let normalTimer=0, topTimer=0;
 const TOPPING_KEYS=['sprinkles','nuts','salt','goldflake','pearls','topSize','sprinkleStyle'];
 function changed(k){
   if(k==='splitZoom') updateTags();
-  if(k==='bg1'){S.bg2=S.bg1;inputs.bg2.el.value=S.bg2}
-  if(k==='bg1'||k==='bg2'){S.transparent=false;inputs.transparent.el.checked=false}
-  if(['bg1','bg2','transparent'].includes(k)) markBackground();
+  if(k==='bg1'){S.transparent=false;S.bgTint=tintOf(S.bg1);markBackground();syncBrightness()}
   if(k==='soft'){clearTimeout(normalTimer);normalTimer=setTimeout(()=>{loaded().forEach(uploadNormals);dirty=true},60)}
   if(TOPPING_KEYS.includes(k)){clearTimeout(topTimer);topTimer=setTimeout(rebuildToppings,30)}
-  if(k==='color'){clearOwnColors();S.preset='';document.querySelectorAll('.sw[data-preset]').forEach(b=>b.classList.remove('on'))}
+  if(k==='shade'||k==='reflect') clearOwn(k);
+  if(k==='color'){clearOwn('color');S.preset='';document.querySelectorAll('.sw[data-preset]').forEach(b=>b.classList.remove('on'))}
   if(k==='drizzleColor'||k==='drizzleCount'||k==='drizzleWidth'||k==='drizzleAngle'||k==='drizzleWave'){S.drizzle=true;inputs.drizzle.el.checked=true}
   $('stage').classList.toggle('checker',S.transparent);
   dirty=true;
@@ -487,7 +568,7 @@ let committed={};
 function capture(){
   const state={seed};
   for(const k in S) state['S.'+k]=S[k];
-  loaded().forEach(m=>{state['color.'+m.colorId]=m.color; state['orient.'+m.id]=m.orient});
+  loaded().forEach(m=>{state['color.'+m.colorId]=m.color; state['shade.'+m.colorId]=m.shade; state['reflect.'+m.colorId]=m.reflect; state['orient.'+m.id]=m.orient});
   return state;
 }
 // record whatever changed since the last call as one step
@@ -505,7 +586,7 @@ function put(key,value){
   else if(key.startsWith('S.')) S[key.slice(2)]=value;
   else{
     const [what,id]=key.split('.');
-    if(what==='color') loaded().find(m=>m.colorId===+id).color=value;
+    if(what==='color'||what==='shade'||what==='reflect') loaded().find(m=>m.colorId===+id)[what]=value;
     else{const m=loaded().find(m=>m.id===+id); m.orient=value; processMesh(m)}
   }
 }
@@ -531,6 +612,16 @@ function travel(from,to,side){
 // a slider or color drag is one step (recorded on release), as is a button press
 document.querySelector('aside').addEventListener('change',commit);
 document.querySelector('aside').addEventListener('click',e=>{if(e.target.closest('button')) commit()});
+// while comparing, Z alone switches "Zoom each separately" and R "Rotate each separately"
+const TOGGLE_KEYS={z:['splitZoom','Zooming all together.'], r:['splitRotate','Turning all together.']};
+addEventListener('keydown',e=>{
+  const hit=TOGGLE_KEYS[e.key.toLowerCase()];
+  if(!hit||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat) return;
+  if(loaded().length<2||e.target.closest('select')) return;
+  const [k,off]=hit;
+  toggles[k].click(); // the same as pressing the button, including undo
+  if(!S[k]) toast(off,false,1500);
+});
 // Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z, Shift+Z or Ctrl+Y redoes
 addEventListener('keydown',e=>{
   if(e.altKey) return;
@@ -547,14 +638,14 @@ addEventListener('keydown',e=>{
 /* ---------------- color helpers ---------------- */
 const hex = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const lin = c => c.map(v=>Math.pow(v,2.2));
-function adjustColor(h){
+function adjustColor(h,shade=S.shade){
   let [r,g,b]=hex(h);
   const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
   let H=0,L=(mx+mn)/2,Sa=d?d/(1-Math.abs(2*L-1)):0;
   if(d){H = mx===r?((g-b)/d)%6 : mx===g?(b-r)/d+2 : (r-g)/d+4; H*=60}
   H=(H+S.warmth*-1+360)%360;
   Sa=Math.min(1,Sa*S.sat);
-  L = S.shade<0 ? L*(1+S.shade*.75) : L+(1-L)*S.shade*.6;
+  L = shade<0 ? L*(1+shade*.75) : L+(1-L)*shade*.6;
   const a=Sa*Math.min(L,1-L), f=n=>{const k=(n+H/30)%12;return L-a*Math.max(-1,Math.min(k-3,9-k,1))};
   return lin([f(0),f(8),f(4)]);
 }
@@ -786,17 +877,6 @@ void main(){
   for(int i=1;i<5;i++) s+=(texture(uTex,vUv+uStep*float(i)).r+texture(uTex,vUv-uStep*float(i)).r)*w[i];
   frag=vec4(s,0,0,1);
 }`;
-const BG_FS = `#version 300 es
-precision highp float;
-in vec2 vUv; uniform vec3 uBg1,uBg2; uniform float uVig, uAspect, uDither; out vec4 frag;
-void main(){
-  vec2 q=(vUv-vec2(.5,.56))*vec2(max(uAspect,1.),max(1./uAspect,1.));
-  float d=length(q);
-  vec3 c=mix(uBg1,uBg2,smoothstep(0.,.85,d));
-  c*=1.-uVig*smoothstep(.25,1.05,d)*.8;
-  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.*uDither;
-  frag=vec4(c,1);
-}`;
 const GROUND_VS = `#version 300 es
 uniform mat4 uViewProj; uniform float uFloor; out vec3 vWorld;
 void main(){
@@ -847,7 +927,7 @@ function fbo(t,attach){
 let shadowTex, shadowFB, emptyVAO;
 function initGL(){
   P.main=program(VS,FS); P.depth=program(DEPTH_VS,DEPTH_FS); P.height=program(VS,HEIGHT_FS);
-  P.blur=program(QUAD_VS,BLUR_FS); P.bg=program(QUAD_VS,BG_FS); P.ground=program(GROUND_VS,GROUND_FS);
+  P.blur=program(QUAD_VS,BLUR_FS); P.ground=program(GROUND_VS,GROUND_FS);
   shadowTex=tex(2048,2048,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
   shadowFB=fbo(shadowTex,gl.DEPTH_ATTACHMENT);
@@ -883,7 +963,7 @@ function createModel(){ // GPU resources for one model
   }
   gl.bindVertexArray(null);
   const id=++modelSerial;
-  return {id, colorId:id, raw:null, color:null, zoom:1, yaw:0, pitch:0, off:[0,0], orient:DEFAULT_ORIENT, mesh:null, name:'', toppings:[], topTex, topFB, contact, rb, meshVAO, posBuf, nrmBuf};
+  return {id, colorId:id, raw:null, color:null, shade:null, reflect:null, zoom:1, yaw:0, pitch:0, off:[0,0], orient:DEFAULT_ORIENT, mesh:null, name:'', toppings:[], topTex, topFB, contact, rb, meshVAO, posBuf, nrmBuf};
 }
 function freeToppings(m){
   for(const t of m.toppings){gl.deleteVertexArray(t.vao);t.bufs.forEach(b=>gl.deleteBuffer(b))}
@@ -1205,14 +1285,6 @@ function renderTopMaps(M){
   gl.bindVertexArray(null);
 }
 
-function drawBackdrop(w,h){
-  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(P.bg.p);
-  gl.uniform3fv(P.bg.u.uBg1,hex(S.bg1)); gl.uniform3fv(P.bg.u.uBg2,hex(S.bg2));
-  gl.uniform1f(P.bg.u.uDither,S.bg1!==S.bg2||S.vignette>0?1:0);
-  gl.uniform1f(P.bg.u.uVig,S.vignette); gl.uniform1f(P.bg.u.uAspect,w/h);
-  gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES,0,3);
-  gl.enable(gl.DEPTH_TEST);
-}
 /* Where each model's pane is, as fractions [x, y, width, height] of the picture
    from its top left. Side by side when the picture is wide, stacked (A first)
    when it is tall. Four go in a 2×2 grid if that makes them noticeably bigger. */
@@ -1234,16 +1306,16 @@ function panes(w,h,count,layout=arrange(count,w,h)){
 }
 // the panes as they are on screen now
 const screenPanes=()=>arrange(loaded().length,canvas.clientWidth,canvas.clientHeight);
-// how big each model is drawn: each fills its pane, or they keep their real ratios
+// how big each model is drawn: compared models keep their real size ratios
 function sizeScale(M){
   const all=loaded();
-  if(all.length<2||!S.trueSize) return 1;
+  if(all.length<2) return 1;
   return M.mesh.radius/Math.max(...all.map(m=>m.mesh.radius));
 }
 function render(target,w,h,transparent,noShadow,list=loaded(),headroom=[],layout){
   gl.bindFramebuffer(gl.FRAMEBUFFER,target); gl.viewport(0,0,w,h);
-  gl.depthMask(true); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  if(!transparent) drawBackdrop(w,h);
+  gl.depthMask(true); gl.clearColor(...(transparent?[0,0,0,0]:[...hex(S.bg1),1]));
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const areas=panes(w,h,list.length,layout);
   list.forEach((M,i)=>{
     const [x,y,pw,ph]=areas[i];
@@ -1291,14 +1363,14 @@ function renderModel(model,target,[x,y,w,h],noShadow){
   gl.uniformMatrix3fv(U.uLightBasis,false,basis);
   gl.uniform1i(U.uShadowMap,0); gl.uniform1i(U.uTopMap,1);
   gl.uniform3fv(U.uCam,eye); gl.uniform3fv(U.uL,L);
-  gl.uniform3fv(U.uColor,adjustColor(model.color||S.color));
+  gl.uniform3fv(U.uColor,adjustColor(model.color||S.color,model.shade??S.shade));
   gl.uniform3fv(U.uSecond,lin(hex(S.second)));
   gl.uniform3fv(U.uDrizzleColor,lin(hex(S.drizzleColor)));
   gl.uniform3fv(U.uDustColor,lin(hex(S.dustColor)));
   const t=S.lightTemp;
   gl.uniform3f(U.uLightColor, 1+Math.min(t,0)*.25, 1-Math.abs(t)*.08, 1-Math.max(t,0)*.3);
   gl.uniform3fv(U.uEnvTint, lin(hex('#b98a68')));
-  const set={uGloss:S.gloss,uReflect:S.reflect,uSheen:S.sheen,uDepth:S.depth,uRipple:S.ripple,uRippleScale:S.rippleScale,
+  const set={uGloss:S.gloss,uReflect:model.reflect??S.reflect,uSheen:S.sheen,uDepth:S.depth,uRipple:S.ripple,uRippleScale:S.rippleScale,
     uGrain:S.grain,uBloom:S.bloom,uSwirl:S.swirl,uSwirlScale:S.swirlScale,uDrizzle:S.drizzle?1:0,uDCount:S.drizzleCount,
     uDWidth:S.drizzleWidth,uDAngle:S.drizzleAngle*Math.PI/180,uDWave:S.drizzleWave,uDust:S.dust,uKey:S.key,uFill:S.fill,
     uRim:S.rim,uExposure:S.exposure,uWire:S.wire?1:0,uShadow:S.shadow,uShadowSoft:S.shadowSoft*.6};
@@ -1465,7 +1537,7 @@ function downloadPNG(cutout,withInfo){
 // either download button first asks what to put in the image
 let dlCutout=false;
 function closeDownloadMenu(){$('dlMenu').hidden=true}
-// on small screens the footer is a panel that the Export button opens
+// the footer is a panel that the Export button opens
 function toggleExport(open){
   $('actions').classList.toggle('open',open); $('exportBtn').setAttribute('aria-expanded',open);
   if(!open) closeDownloadMenu();
@@ -1619,9 +1691,26 @@ function infoCard(ctx,n,size,maxWidth){
 function placeDimensions(){
   const areas=screenPanes();
   // clear of the buttons along the top of the stage
-  const lowest=Math.max(...['tools','exportBtn'].map(id=>$(id).getBoundingClientRect().bottom));
+  const lowest=Math.max(...['tools','infoBtn'].map(id=>$(id).getBoundingClientRect().bottom));
   const below=Math.ceil(lowest-canvas.getBoundingClientRect().top)+8;
   const column=canvas.clientWidth<canvas.clientHeight;
+  // Color and Replace at the top of each model's pane (at its left in full-width rows);
+  // in a pane too short for that, they share the bottom line with the name label
+  const under=[];
+  models.forEach((m,i)=>{
+    const b=$('over'+LETTERS[i]), area=areas[i];
+    b.hidden=!m||!area;
+    if(b.hidden) return;
+    const [x,y,w,h]=area, beside=column&&w===1, tag=$('info'+LETTERS[i]);
+    const height=canvas.clientHeight, top=y?y*height+6:below;
+    const low=top+b.offsetHeight+4>(y+h)*height-10-tag.offsetHeight;
+    Object.assign(b.style,low
+      ?{left:'',right:`calc(${(1-x-w)*100}% + 8px)`,top:'',bottom:`calc(${(1-y-h)*100}% + 10px)`,transform:''}
+      :{left:beside?'8px':`${(x+w/2)*100}%`,right:'',top:y?`calc(${y*100}% + 6px)`:`${below}px`,bottom:'',transform:beside?'':'translateX(-50%)'});
+    tag.style.maxWidth=`calc(${w*100}% - ${low?b.offsetWidth+24:20}px)`;
+    under[i]=low?0:b.offsetHeight+6;
+  });
+  placeColorPop();
   [...$('dims').children].forEach((box,i)=>{
     if(!areas[i]) return;
     const [x,y,w]=areas[i], beside=column&&w===1; // full-width rows: keep off the model
@@ -1629,10 +1718,10 @@ function placeDimensions(){
     const centre=beside?'':'translateX(-50%)';
     Object.assign(box.style,{
       left:beside?'':`${(x+w/2)*100}%`, right:beside?'8px':'',
-      top:y?`calc(${y*100}% + 6px)`:`${below}px`, transform:centre,
+      top:y?`calc(${y*100}% + ${6+(beside?0:under[i])}px)`:`${below+(beside?0:under[i])}px`, transform:centre,
       transformOrigin:beside?'top right':'top center'});
     // on a small screen, shrink a box that is taller than its pane has room for
-    const room=areas[i][3]*canvas.clientHeight-(y?6:below)-2;
+    const room=areas[i][3]*canvas.clientHeight-(y?6:below)-(beside?0:under[i])-2;
     if(box.offsetHeight>room) box.style.transform=`${centre} scale(${Math.max(.6,room/box.offsetHeight)})`;
   });
 }
@@ -1642,6 +1731,12 @@ function toggleInfo(open){
 }
 $('infoBtn').onclick=()=>toggleInfo($('dims').hidden);
 addEventListener('keydown',e=>{if(e.key==='Escape') toggleInfo(false)});
+// I does the same as the Info button
+addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()!=='i'||e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+  if($('infoBtn').hidden||e.target.closest('select')) return; // a menu uses letters to pick
+  toggleInfo($('dims').hidden);
+});
 
 /* ---------------- loading ---------------- */
 function setMesh(slot,soup,name){
@@ -1650,7 +1745,7 @@ function setMesh(slot,soup,name){
   commit();
   const next=createModel();
   if(models[slot]) next.colorId=models[slot].colorId; // a replacement keeps its color
-  Object.assign(next,{raw:soup,name,orient:partner?partner.orient:DEFAULT_ORIENT,color:models[slot]?models[slot].color:null});
+  Object.assign(next,{raw:soup,name,orient:partner?partner.orient:DEFAULT_ORIENT,color:models[slot]?models[slot].color:null,shade:models[slot]?models[slot].shade:null,reflect:models[slot]?models[slot].reflect:null});
   try{ processMesh(next); }
   catch(e){ deleteModel(next); throw e; }
   if(models[slot]) deleteModel(models[slot]);
@@ -1660,61 +1755,41 @@ function setMesh(slot,soup,name){
   syncModels();
   committed=capture();
 }
-const replaceLabel=letter=>`⬆ <span class="word">Replace </span>${letter}`;
 // bring buttons, labels and panels in line with which models are loaded
 function syncModels(){
-  endTagDrag();
+  endTagDrag(); closeColorPop();
   const count=loaded().length, many=count>1;
   updateTags();
   $('tools').classList.toggle('middle',!count);
-  $('openBtn').innerHTML=many?replaceLabel('A'):count?'＋ Add another STL':'⬆ Upload STL';
-  $('openBtn').classList.toggle('primary',!many);
-  $('compareBtn').hidden=!count;
-  $('compareBtn').innerHTML=many?replaceLabel('B'):'⬆ Replace';
-  $('compareBtn').title=many?'Load a different file into B':'Load a different file in place of this one';
-  $('thirdBtn').hidden=count<3;
-  $('thirdBtn').innerHTML=replaceLabel('C');
-  $('fourthBtn').hidden=count<4;
-  $('fourthBtn').innerHTML=replaceLabel('D');
+  // once comparing, "Add" takes over from this button
+  $('openBtn').hidden=many;
+  $('openBtn').textContent=count?'＋ Add another STL':'⬆ Upload STL';
   $('addBtn').hidden=!count||count>=MAX_MODELS;
   // small screens have no header add button; with one model openBtn already adds
   $('moreBtn').hidden=!many||count>=MAX_MODELS;
   $('exportBtn').hidden=!count;
-  $('tools').classList.toggle('many',many);
-  $('swapBtn').hidden=!many;
-  $('swapBtn').innerHTML=count>2?'⇄<span class="word"> Reorder</span>':'⇄ Swap';
-  $('swapBtn').title=count>2?`Move each model one place along; ${LETTERS[count-1]} goes to A`:'Switch the positions of A and B';
   $('closeBtn').hidden=!many;
-  $('closeBtn').innerHTML=`✕ <span class="word">Close </span>${LETTERS[Math.max(1,count-1)]}`;
-  $('tools').classList.toggle('three',count>2);
+  $('closeBtn').textContent=`✕ Close ${LETTERS[Math.max(1,count-1)]}`;
   $('compareSection').hidden=!many;
-  // comparing: Background follows Color one only. Otherwise it follows Chocolate.
-  // Lighting comes right after it either way
-  $(many?'compareSection':'chocolateSection').after($('backgroundSection'),$('lightingSection'));
-  $('turnC').hidden=count<3;
-  $('turnD').hidden=count<4;
   layoutPanes();
-  syncOneColor();
+  syncColors();
   if(count) showDimensions();
   dirty=true;
 }
-// the name label in each pane; shows zoom levels while they are separate or differ
+// the name label in each pane
 function updateTags(){
   const list=loaded(), many=list.length>1;
-  const showZoom=splitting()||list.some(m=>Math.abs(m.zoom-list[0].zoom)>1e-6);
   models.forEach((m,i)=>{
     const el=$('info'+LETTERS[i]);
     el.hidden=!m;
     el.title=m?(many?`Drag onto another model to swap places · ${m.name}`:m.name):'';
     el.classList.toggle('drag',many);
     if(!m) return;
-    const z=zoomOf(m), zoom=showZoom?`${z.toFixed(z<1?2:z<100?1:0)}× · `:'';
-    el.textContent=`${many?LETTERS[i]+' · ':''}${zoom}${m.name} · ${m.mesh.tris.toLocaleString()} triangles`;
+    el.textContent=`${many?LETTERS[i]+' · ':''}${m.name} · ${m.mesh.tris.toLocaleString()} triangles`;
   });
 }
 // put each label and the dividing lines where the panes are
 function layoutPanes(){
-  placeDimensions();
   const areas=screenPanes();
   models.forEach((_,i)=>{
     const style=$('info'+LETTERS[i]).style, area=areas[i];
@@ -1723,6 +1798,7 @@ function layoutPanes(){
     style.bottom=area?`calc(${(1-y-h)*100}% + 10px)`:'';
     style.maxWidth=area?`calc(${w*100}% - 20px)`:'';
   });
+  placeDimensions();
   // a line wherever a new column or row starts
   const starts=axis=>[...new Set(areas.map(a=>a[axis]))].filter(v=>v>0);
   const lines=[...starts(0).map(at=>['v','left',at]),...starts(1).map(at=>['h','top',at])];
@@ -1737,14 +1813,6 @@ function layoutPanes(){
 }
 addEventListener('resize',layoutPanes);
 // each model keeps its own turns, color and zoom when it changes places
-function swapModels(){
-  const list=loaded();
-  if(list.length<2) return;
-  list.unshift(list.pop());
-  list.forEach((m,i)=>models[i]=m);
-  syncModels();
-  toast(list.length>2?'Moved each model one place along.':'Swapped positions.');
-}
 /* drag bars: drag a model's label onto another pane and the two trade places */
 let tagDrag=null;
 function endTagDrag(){
@@ -1785,8 +1853,7 @@ models.forEach((_,from)=>{
     if(!tagDrag||e.pointerId!==tagDrag.id) return;
     const to=dropTarget(e), tap=tagDrag.tap&&!movedFar(e,tagDrag);
     endTagDrag();
-    if(tap) return pickColorSlot(from);
-    if(to===null) return;
+    if(tap||to===null) return;
     [models[from],models[to]]=[models[to],models[from]];
     syncModels();
     toast(`Swapped ${LETTERS[from]} and ${LETTERS[to]}.`);
@@ -1807,10 +1874,10 @@ function closeLast(){
   deleteModel(models[count-1]); models[count-1]=null;
   syncModels();
 }
-// axis turns every loaded model together; pass a slot to turn just that one
-function rotateModel(axis,slot){
+// turns every loaded model together
+function rotateModel(axis){
   const r=[[1,0,0, 0,0,-1, 0,1,0],[0,0,1, 0,1,0, -1,0,0],[0,-1,0, 1,0,0, 0,0,1]][axis];
-  for(const M of slot===undefined?loaded():[models[slot]].filter(Boolean)){
+  for(const M of loaded()){
     const o=M.orient, n=[];
     for(let i=0;i<3;i++)for(let j=0;j<3;j++) n.push(r[i*3]*o[j]+r[i*3+1]*o[3+j]+r[i*3+2]*o[6+j]);
     M.orient=n; processMesh(M);
@@ -1865,10 +1932,11 @@ function pickerStore(mode,run){
 pickerStore('readonly',st=>st.get('last')).then(h=>{lastPicked=lastPicked||h||null}).catch(()=>{});
 
 let pickSlot=0;
-async function chooseFile(slot){
-  pickSlot=slot;
+// replacing takes one file; uploading and adding can take several
+async function chooseFile(slot,replacing=false){
+  pickSlot=slot; $('file').multiple=!replacing;
   if(!window.showOpenFilePicker) return $('file').click();
-  const options={id:'stl-upload', multiple:true, types:[{description:'STL model',accept:{'model/stl':['.stl']}}]};
+  const options={id:'stl-upload', multiple:!replacing, types:[{description:'STL model',accept:{'model/stl':['.stl']}}]};
   let handles;
   try{
     try{handles=await showOpenFilePicker({...options,startIn:lastPicked||'downloads'})}
@@ -1886,16 +1954,12 @@ async function chooseFile(slot){
   try{await loadFiles(await Promise.all(handles.map(h=>h.getFile())),slot,slot>0)}
   catch(e){toast('Could not read that file.',true,6000)}
 }
-// with exactly one model these two are "Add another" and "Replace"
-$('openBtn').onclick=()=>chooseFile(loaded().length===1?1:0);
-$('compareBtn').onclick=()=>chooseFile(loaded().length===1?0:1);
-$('thirdBtn').onclick=()=>chooseFile(2);
-$('fourthBtn').onclick=()=>chooseFile(3);
+// with one model loaded this adds a second
+$('openBtn').onclick=()=>chooseFile(loaded().length);
 $('addBtn').onclick=$('moreBtn').onclick=()=>chooseFile(loaded().length);
 $('closeBtn').onclick=closeLast;
-$('swapBtn').onclick=swapModels;
 $('file').onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length) loadFiles(files,pickSlot,pickSlot>0)};
-$('resetBtn').onclick=()=>{S={...DEFAULTS};seed=1;resetView();clearOwnColors();syncUI();updateTags();loaded().forEach(uploadNormals);rebuildToppings()};
+$('resetBtn').onclick=()=>{S={...DEFAULTS};seed=1;resetView();closeColorPop();['color','shade','reflect'].forEach(clearOwn);syncUI();updateTags();loaded().forEach(uploadNormals);rebuildToppings()};
 
 // the whole window is the drop target: header, sliders, footer, everything
 const overlay=$('dropOverlay');
@@ -1961,27 +2025,20 @@ canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId);
   const start={x:e.clientX,y:e.clientY};
   const move=e.ctrlKey||e.metaKey; // moves just the model under the pointer
-  const tap=e.button===0&&!e.shiftKey&&!move&&!pointers.size; // left click or a single finger
-  pointers.forEach(p=>p.tap=false);
-  pointers.set(e.pointerId,{...start,start,tap,move,slot:paneAt(e.clientX,e.clientY),pan:e.shiftKey||e.button===2||e.button===1});
+  pointers.set(e.pointerId,{...start,move,slot:paneAt(e.clientX,e.clientY),pan:e.shiftKey||e.button===2||e.button===1});
   if(pointers.size===2){ // a pinch zooms the pane between the two fingers
     const [a,b]=[...pointers.values()];
     pinchPane=paneAt((a.x+b.x)/2,(a.y+b.y)/2);
   }
 });
 const drop=e=>pointers.delete(e.pointerId);
-canvas.addEventListener('pointerup',e=>{
-  const p=pointers.get(e.pointerId);
-  if(p&&p.tap&&!movedFar(e,p.start)) pickColorSlot(p.slot);
-  drop(e);
-});
+canvas.addEventListener('pointerup',drop);
 canvas.addEventListener('pointercancel',drop);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointermove',e=>{
   const p=pointers.get(e.pointerId); if(!p) return;
   // a Mac Ctrl+click can swallow the button release: stop once nothing is held
   if(e.pointerType==='mouse'&&!e.buttons) return pointers.delete(e.pointerId);
-  if(p.tap&&movedFar(e,p.start)) p.tap=false;
   const dx=e.clientX-p.x, dy=e.clientY-p.y;
   if(pointers.size===2){
     const [a,b]=[...pointers.values()], other=a===p?b:a;
@@ -2012,8 +2069,9 @@ function zoomBy(k,slot){
   updateTags();
   dirty=true;
 }
+buildColorUI(); // before the wheel listeners below, which include these buttons
 const onWheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*(e.deltaMode?.04:.0012)),paneAt(e.clientX,e.clientY))};
-[canvas,...[...LETTERS].map(l=>$('info'+l))].forEach(el=>el.addEventListener('wheel',onWheel,{passive:false}));
+[canvas,...[...LETTERS].flatMap(l=>[$('info'+l),$('over'+l)])].forEach(el=>el.addEventListener('wheel',onWheel,{passive:false}));
 canvas.addEventListener('dblclick',e=>{if(e.ctrlKey||e.metaKey) return; resetView();updateTags();dirty=true});
 
 /* ---------------- start ---------------- */
@@ -2028,6 +2086,35 @@ if(!gl){
     requestAnimationFrame(frame);
   }catch(e){console.error(e);toast('Could not start the renderer: '+e.message,true,0)}
 }
+</script>
+<div id="pageinfo" tabindex="0" role="button" aria-label="About this page"
+     data-updated="2026-12-03T03:57:18Z" data-chat="Chocolatizer menu cleanup">
+  <span class="pi-i" aria-hidden="true">i</span>
+  <div class="pi-tip" role="tooltip">
+    <div>Last updated: <b class="pi-u"></b></div>
+    <div>Chat: <b class="pi-n"></b></div>
+  </div>
+</div>
+<style>
+#pageinfo{position:fixed;right:8px;bottom:5px;width:18px;height:18px;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;font:italic 700 12px/18px Georgia,serif;text-align:center;
+  opacity:.5;z-index:14;cursor:default;user-select:none;outline:none;transition:opacity .15s}
+#pageinfo:hover,#pageinfo:focus,#pageinfo.open{opacity:.95}
+#pageinfo .pi-tip{display:none;position:absolute;right:0;bottom:calc(100% + 8px);width:max-content;max-width:min(280px,calc(100vw - 20px));
+  background:rgba(20,20,20,.94);color:#fff;font:12px/1.5 system-ui,sans-serif;text-align:left;
+  padding:8px 10px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#pageinfo:hover .pi-tip,#pageinfo:focus .pi-tip,#pageinfo.open .pi-tip{display:block}
+@media print{#pageinfo{display:none!important}}
+</style>
+<script>
+(function(){
+  var el=document.getElementById('pageinfo'); if(!el) return;
+  var fmt=function(s){var d=new Date(s);return isNaN(d)?s:d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});};
+  el.querySelector('.pi-u').textContent=fmt(el.dataset.updated);
+  el.querySelector('.pi-n').textContent=el.dataset.chat;
+  el.addEventListener('click',function(e){e.stopPropagation();el.classList.toggle('open');});
+  document.addEventListener('click',function(){el.classList.remove('open');});
+})();
 </script>
 </body>
 </html>
