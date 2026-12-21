@@ -1258,8 +1258,9 @@ function resetOwnZooms(){loaded().forEach(m=>m.zoom=1)}
 // m.yaw and m.pitch are how far one model is turned from the shared angle,
 // set with "Rotate each separately" and kept after that is switched off
 function resetOwnTurns(){loaded().forEach(m=>{m.yaw=0;m.pitch=0})}
-const clampPitch=p=>Math.max(-.15,Math.min(1.54,p));
-const yawOf=M=>view.yaw+M.yaw, pitchOf=M=>clampPitch(view.pitch+M.pitch);
+// no limit on tilting: the model can go over the top or underneath and keep turning
+const turnAngle=a=>a-Math.PI*2*Math.round(a/(Math.PI*2));
+const yawOf=M=>view.yaw+M.yaw, pitchOf=M=>view.pitch+M.pitch;
 // m.off is where Ctrl+drag has moved one model, in screen right / up units
 function resetOffsets(){loaded().forEach(m=>m.off=[0,0])}
 const splitting=()=>S.splitZoom&&loaded().length>1;
@@ -1391,7 +1392,7 @@ function renderModel(model,target,[x,y,w,h],noShadow){
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,topTex);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,contact[0].t);
 
-  if(S.floor&&!noShadow){
+  if(S.floor&&!noShadow&&eye[1]>mesh.floor){ // no floor shadow when looking from underneath
     const g=P.ground; gl.useProgram(g.p);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     gl.uniformMatrix4fv(g.u.uViewProj,false,vp); gl.uniform1f(g.u.uFloor,mesh.floor);
@@ -2079,6 +2080,7 @@ function rotateModel(axis){
 async function loadFile(file,slot=0){
   if(!file) return;
   if(!/\.stl$/i.test(file.name)) return toast(`“${file.name}” isn't an .stl file.`,true);
+  if(slot>=MAX_MODELS) return toast(`Only ${MAX_MODELS} models fit.`,true);
   slot=Math.min(slot,loaded().length); // never leave a gap
   try{
     const buf=await file.arrayBuffer();
@@ -2155,13 +2157,6 @@ $('resetBtn').onclick=()=>{S={...DEFAULTS};seed=1;resetView();closeColorPop();['
 const overlay=$('dropOverlay');
 const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
 let dragTimer=0;
-// the model a single dragged file would replace: the one under the pointer
-function replaceTarget(e){
-  if(!models[0]||e.dataTransfer.items.length>1) return null;
-  const r=canvas.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) return null;
-  return paneAt(e.clientX,e.clientY);
-}
 function endFileDrag(){
   clearTimeout(dragTimer); overlay.style.display='none'; markDropPane(null);
 }
@@ -2169,10 +2164,7 @@ function over(e){
   if(!hasFiles(e)) return;
   e.preventDefault(); e.stopPropagation();
   e.dataTransfer.dropEffect='copy';
-  // over a model: outline just that one. Elsewhere: the whole window
-  const slot=replaceTarget(e);
-  markDropPane(slot);
-  overlay.style.display=slot===null?'flex':'none';
+  overlay.style.display='flex'; // a dropped file is always added, never replaces a model
   // dragover repeats while a file is held; hide shortly after it stops
   clearTimeout(dragTimer); dragTimer=setTimeout(endFileDrag,200);
 }
@@ -2186,20 +2178,13 @@ function paneAt(x,y){
   const found=screenPanes().findIndex(([px,py,w,h])=>fx>=px-1e-9&&fx<px+w-1e-9&&fy>=py-1e-9&&fy<py+h-1e-9);
   return Math.max(0,found);
 }
-// while comparing, the pane you drop on gets replaced; anywhere else adds the next
-// model, or replaces the last one when every place is taken
-function slotAt(x,y){
-  const count=loaded().length;
-  if(count<2) return 0;
-  const b=canvas.getBoundingClientRect();
-  if(x<b.left||x>b.right||y<b.top||y>b.bottom) return Math.min(count,MAX_MODELS-1);
-  return paneAt(x,y);
-}
+// a dropped file is always added in the next free place, wherever it lands.
+// Replacing is only done with a model's own Replace button.
 window.addEventListener('drop',e=>{
   if(!hasFiles(e)) return;
   e.preventDefault(); e.stopPropagation();
   endFileDrag();
-  loadFiles([...e.dataTransfer.files],slotAt(e.clientX,e.clientY));
+  loadFiles([...e.dataTransfer.files],loaded().length,true);
 },true);
 
 /* ---------------- orbit controls ---------------- */
@@ -2235,8 +2220,10 @@ canvas.addEventListener('pointermove',e=>{
     else{view.pan[0]-=dx*k; view.pan[1]+=dy*k}
   }else{
     const own=splitTurning()&&models[p.slot]; // the model this drag started on
-    if(own){own.yaw+=dx*.008; own.pitch=clampPitch(pitchOf(own)+dy*.008)-view.pitch}
-    else{view.yaw+=dx*.008; view.pitch=clampPitch(view.pitch+dy*.008)}
+    // upside down, a sideways drag turns the other way so the model still follows the finger
+    const flip=Math.cos(own?pitchOf(own):view.pitch)<0?-1:1;
+    if(own){own.yaw+=dx*.008*flip; own.pitch=turnAngle(own.pitch+dy*.008)}
+    else{view.yaw+=dx*.008*flip; view.pitch=turnAngle(view.pitch+dy*.008)}
   }
   p.x=e.clientX; p.y=e.clientY; dirty=true;
 });
@@ -2272,7 +2259,7 @@ if(!gl){
 }
 </script>
 <div id="pageinfo" tabindex="0" role="button" aria-label="About this page"
-     data-updated="2026-12-08T18:40:08Z" data-chat="Chocolatizer options button and menu handle">
+     data-updated="2026-12-21T00:52:53Z" data-chat="Chocolatizer drop adds, free rotation">
   <span class="pi-i" aria-hidden="true">i</span>
   <div class="pi-tip" role="tooltip">
     <div>Last updated: <b class="pi-u"></b></div>
